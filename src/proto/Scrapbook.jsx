@@ -4,6 +4,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { frameSequence } from "../world/framePlayer";
 import { SAYINGS } from "./sayings";
+import { CRAFTS, EXAMPLE, PLANS, TAX_SET_ASIDE, dollars, times } from "./landingFacts";
+import { Wordmark } from "../components/Brand";
 import "./scrapbook.css";
 
 import sky from "./assets/sky.webp";
@@ -58,6 +60,9 @@ const place = (g, p, e) => {
 // Where "Start pricing" goes. In dev, ?mock=1 signs in as a demo user so the page the orb opens onto can be seen; theme=dark keeps the night going.
 const NEXT = import.meta.env.DEV ? "/?mock=1&theme=dark" : "/?signin=1&theme=dark";
 const SIGN_IN = "/?signin=1&theme=dark"; // the plain link for people who already have an account: no dive
+// Privacy and Terms are drafted in docs/legal for the owner's review. The footer links stay off until the owner has approved the wording and the pages exist,
+// e.g. [{ label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }].
+const LEGAL_LINKS = [];
 
 const PIECES = [
   { src: saturn, x: 9, y: 52, w: 13, d: 0.5, t: 14 }, { src: planetA, x: 91, y: 50, w: 10, d: 0.7, t: 18 },
@@ -66,17 +71,23 @@ const PIECES = [
 ];
 // The pair of lines owns this much scroll whatever its length: its words share out the reading time, then both lines rest on screen together (hold) and
 // dissolve (out). beat is the pause between the two lines, counted in word steps. See the saying effect.
-const MSG = { at: 0.18, span: 0.27, fade: 0.016, hold: 0.05, out: 0.03, beat: 1.5 };
+const MSG = { at: 0.18, span: 0.19, fade: 0.016, hold: 0.04, out: 0.03, beat: 1.5 };
 const JELLY_LEN = 0.18; // the hero jelly turns once, from the top to the end of the threshold, where it has faded out
 
 // Timeline times are fractions of 660vh of scroll (the length of the first, longer track), so the track can be resized without changing
 // the pace of the earlier beats: the timeline is pinned to LEN instead of 1 and the track height follows it.
-const TEXT_END = MSG.at + MSG.span; // the last word has fully faded out: pure black
-const FADE_IN = 0.05;             // the film fades in from black over this much scroll, starting the moment the text is gone
-const CLIP_LEN = 0.2;             // scroll given to the burst (the first CLIP_FRAMES frames of the film)
-const LEN = TEXT_END + CLIP_LEN;  // timeline length: the burst ends on the galaxy at the very bottom of the page, where the galaxy starts to play
-const CTA_AT = LEN - 0.05;        // the call to action fades in as the burst settles into the galaxy
-const TRACK_VH = 100 + 660 * LEN; // scroll distance is the track minus one screen
+//   0.00 the hero · 0.18 the saying · 0.37 the example quote fills in · 0.54 the blob bursts into the galaxy · 0.62 the crafts are named · 0.72 the call to action
+// After the track, the plans and the footer scroll up over the galaxy in the normal way.
+const TEXT_END = MSG.at + MSG.span;  // the last word has fully faded out: pure black
+const NOTE = { at: TEXT_END, len: 0.17 }; // the example quote: it rises out of the black, its lines fill in one by one, it rests, and it leaves
+const NOTE_END = NOTE.at + NOTE.len;
+const FADE_IN = 0.05;              // the film comes up to full over this much scroll (on a wide screen it already glows faintly behind the quote)
+const CLIP_AT = NOTE_END;          // the burst starts when the quote has gone
+const CLIP_LEN = 0.2;              // scroll given to the burst (the first CLIP_FRAMES frames of the film)
+const CRAFTS_AT = CLIP_AT + 0.08;  // as the burst settles into the galaxy, the crafts are named
+const CTA_AT = CRAFTS_AT + 0.1;    // the call to action fades in once the crafts have gone
+const LEN = CTA_AT + 0.06;         // timeline length: the end of the story, where the galaxy starts to play by itself
+const TRACK_VH = 100 + 660 * LEN;  // scroll distance is the track minus one screen
 
 // A saying marks the word or words that glow yellow, the way "work" does in the headline, with *stars*: "Risk is not knowing your *number*."
 const plain = (saying) => saying.replace(/\*/g, "");
@@ -117,13 +128,25 @@ export default function Scrapbook() {
 
   useEffect(() => {
     const el = root.current, jc = jelly.current, fc = film.current, dc = dive.current;
-    const jellySize = () => Math.min(window.innerHeight * 0.52, window.innerWidth * 0.7) * JELLY_FRAME / JELLY_PICTURE; // the picture keeps its size; the glow margin is extra
+    // The jelly fills the room between the words at the top (the headline and the line under it) and the scroll hint, so it never sits behind them: its
+    // picture is at most half the screen high and 70% of its width, and the canvas is larger again by the glow margin.
+    const placeJelly = () => {
+      const sub = el.querySelector(".sb-sub"), top = sub ? sub.offsetTop + sub.offsetHeight + 12 : window.innerHeight * 0.3;
+      const bottom = window.innerWidth <= 600 ? 96 : 76; // the hint (and, on a phone, the counter under it)
+      const room = Math.max(0, window.innerHeight - top - bottom);
+      const pic = Math.max(140, Math.min(room * 0.94, window.innerWidth * 0.7, window.innerHeight * 0.52));
+      jc.style.width = jc.style.height = (pic * JELLY_FRAME / JELLY_PICTURE).toFixed(1) + "px";
+      el.style.setProperty("--jelly-top", Math.round(top) + "px"); el.style.setProperty("--jelly-bottom", bottom + "px");
+    };
+    const portrait = () => window.innerWidth < window.innerHeight * 0.9; // a screen taller than wide (a phone held upright)
     const jellySeq = frameSequence(jc, jellyUrls, { width: JELLY_FRAME, height: JELLY_FRAME, loopFrom: 0 }); // a seamless loop: it can turn either way for ever
     if (reduced) {
       // calm version: the jelly holds a single pose, nothing is scrubbed, and the film is never fetched
       el.classList.add("sb-reduced");
-      jc.style.width = jc.style.height = jellySize() + "px"; jellySeq.show(24);
-      return () => jellySeq.destroy();
+      placeJelly(); jellySeq.show(24);
+      document.fonts?.ready.then(placeJelly); // the headline's size is only final once its font is in
+      window.addEventListener("resize", placeJelly);
+      return () => { window.removeEventListener("resize", placeJelly); jellySeq.destroy(); };
     }
     const filmSeq = frameSequence(fc, filmUrls, { width: 1280, height: 720, loopFrom: CLIP_FRAMES - 1, blend: true });
     const diveSeq = frameSequence(dc, diveUrls, { width: 1280, height: 720 });
@@ -171,7 +194,7 @@ export default function Scrapbook() {
     let warm = false; // near the bottom the dive's first frame is decoded and painted, ready for the button
     const tl = gsap.timeline({
       defaults: { ease: "none" },
-      scrollTrigger: { trigger: ".sb-track", start: "top top", end: "bottom bottom", scrub: true,
+      scrollTrigger: { trigger: ".sb-track", start: "top top", end: "bottom bottom", scrub: true, invalidateOnRefresh: true, // a turn of the phone re-reads portrait()
         onUpdate: (self) => {
           const pos = self.progress * LEN;
           atTop = self.progress < 0.003; // the counter still says 000%
@@ -183,7 +206,7 @@ export default function Scrapbook() {
           if (self.progress > 0.9) { if (!warm) { warm = true; diveSeq.show(0); } } else if (warm) { warm = false; diveSeq.release(); }
           setAuto(auto ? self.progress > 0.97 : self.progress >= 0.995); // a little give, so a nudge at the bottom does not dim the film
           setPct(Math.round(self.progress * 100));
-          setChapter(pos < 0.12 ? "Open" : pos < TEXT_END ? "Threshold" : pos < CTA_AT ? "Reveal" : "Begin");
+          setChapter(pos < 0.12 ? "Open" : pos < TEXT_END ? "Threshold" : pos < NOTE_END ? "Price" : pos < CTA_AT ? "Reveal" : "Begin");
         } },
     });
     // 0.00-0.18 the jelly turns once while the headline leaves and everything fades to pure black
@@ -193,14 +216,31 @@ export default function Scrapbook() {
     // 0.10-0.18 threshold: everything fades to pure black
       .to(".sb-dim", { opacity: 1, duration: 0.08 }, 0.1)
       .to([".sb-jelly-wrap", ".sb-pieces"], { opacity: 0, duration: 0.08 }, 0.1);
-    // 0.18-0.45 the pair of lines (ends at TEXT_END): its words fade in and out inside this nested timeline, which the saying effect below fills
+    // 0.18-0.37 the pair of lines (ends at TEXT_END): its words fade in and out inside this nested timeline, which the saying effect below fills
     const words = gsap.timeline({ defaults: { ease: "none" } });
     wordsTl.current = words; tl.add(words, MSG.at);
-    tl
-    // the text is gone: the film fades in from pure black (the dim stays on, so nothing but the film is lit) and starts to turn: the blob bursts
-    // into the galaxy as you scroll, and scrolling back up plays the burst in reverse. It ends at the bottom, where the galaxy takes over (see setAuto).
-      .to(".sb-reveal", { opacity: 1, duration: FADE_IN }, TEXT_END)
-      .fromTo(reel, { f: 0 }, { f: CLIP_FRAMES - 1, duration: CLIP_LEN, immediateRender: false, onUpdate: showFilm }, TEXT_END)
+    // 0.37-0.54 the example quote: the heading and the paper note rise out of the black, the ledger fills in line by line, then the three prices and what
+    // you keep; it rests, then leaves. (Opacity, not visibility: the words stay readable to screen readers even when they are not on screen.) On a wide
+    // screen the blob already glows faintly beside it (the film's first picture), so the burst grows out of something you have seen.
+    const n = NOTE.at;
+    tl.fromTo(".sb-note", { opacity: 0 }, { opacity: 1, duration: 0.004 }, n)
+      .fromTo(".sb-note-h", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.03 }, n)
+      .fromTo(".sb-note-card", { opacity: 0, y: 46 }, { opacity: 1, y: 0, duration: 0.035 }, n + 0.012)
+      .fromTo(".sb-note-row", { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.012, stagger: 0.014 }, n + 0.04)
+      .fromTo(".sb-note-tier", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.012, stagger: 0.007 }, n + 0.085)
+      .fromTo([".sb-note-keep", ".sb-note-fine"], { opacity: 0 }, { opacity: 1, duration: 0.012, stagger: 0.006 }, n + 0.105)
+      .to(".sb-reveal", { opacity: () => (portrait() ? 0 : 0.42), duration: 0.04, onUpdate: showFilm }, n + 0.02)
+      .to(".sb-note", { opacity: 0, y: -26, duration: 0.03 }, NOTE_END - 0.03)
+    // the quote is gone: the film comes up to full and the blob bursts into the galaxy as you scroll (scrolling back up plays the burst in reverse). The
+    // galaxy carries on by itself at the end of the story (see setAuto).
+      .to(".sb-reveal", { opacity: 1, duration: FADE_IN }, NOTE_END - 0.02)
+      .fromTo(reel, { f: 0 }, { f: CLIP_FRAMES - 1, duration: CLIP_LEN, immediateRender: false, onUpdate: showFilm }, CLIP_AT)
+    // as it settles, a soft dark wash comes up on the side where the words sit (it stays for the call to action), and the crafts are named: real roles
+      .to(".sb-scrim", { opacity: 1, duration: 0.03 }, CRAFTS_AT - 0.01)
+      .fromTo(".sb-crafts", { opacity: 0 }, { opacity: 1, duration: 0.004 }, CRAFTS_AT)
+      .fromTo(".sb-crafts-h", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.025 }, CRAFTS_AT)
+      .fromTo(".sb-tag", { opacity: 0, y: 14, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.012, stagger: 0.0035 }, CRAFTS_AT + 0.012)
+      .to(".sb-crafts", { opacity: 0, y: -24, duration: 0.02 }, CTA_AT - 0.02)
       .fromTo(".sb-cta", { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.05 }, CTA_AT)
       .set({}, {}, LEN); // pins the timeline length to LEN, so every position above stays a fraction of the scroll track
 
@@ -209,7 +249,6 @@ export default function Scrapbook() {
     window.addEventListener("pointermove", move, { passive: true });
 
     // On a screen taller than it is wide the 16:9 film would be a thin strip: it fills the screen instead, cropped around the orb (the dive starts from the same crop).
-    const portrait = () => window.innerWidth < window.innerHeight * 0.9;
     const layoutFilm = () => {
       const rv = el.querySelector(".sb-reveal"), on = portrait();
       el.classList.toggle("sb-portrait", on);
@@ -221,8 +260,16 @@ export default function Scrapbook() {
       shiftFilm = (f) => { const hx = Math.min(0.5, vw / (2 * q.S)), u = Math.min(1 - hx, Math.max(hx, 0.5 + (follow(0) - 0.5) * Math.min(1, f / CLIP_FRAMES))); rv.style.transform = `translate(${(vw / 2 - u * q.S).toFixed(1)}px,${q.y.toFixed(1)}px)`; };
       shiftFilm(reel.f);
     };
-    const resize = () => { jc.style.width = jc.style.height = jellySize() + "px"; layoutFilm(); };
+    const resize = () => { placeJelly(); layoutFilm(); };
     resize(); window.addEventListener("resize", resize);
+    document.fonts?.ready.then(() => { if (!gone) { placeJelly(); ScrollTrigger.refresh(); } }); // the headline's size is only final once its font is in
+
+    // ---- after the story: the plans and the footer scroll up over the galaxy, which keeps turning and dims behind them, taking the call to action and the
+    // counter down with it (the dim sits above them and below the plans) ----
+    const after = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".sb-plans", start: "top bottom", end: "top 30%", scrub: true } })
+      .to(".sb-afterdim", { opacity: 0.82 }, 0)
+      .to([".sb-cta", ".sb-hud"], { autoAlpha: 0, duration: 0.6 }, 0); // gone, not just dimmed: a faint second button behind the plans would read as a ghost
+      // (the story's own timeline also sets the call to action's autoAlpha, but only inside the track; this one only acts below it, so they never meet)
 
     // ---- leaving: the dive clip opens out to fill the screen and the camera falls into the blob until its light is the whole picture; then the next page opens
     // from that same glow (see index.html). A tap or a key after the first moments hurries the rest along. ----
@@ -240,7 +287,8 @@ export default function Scrapbook() {
       busy = true;
       const href = e.currentTarget.href, bloom = el.querySelector(".sb-bloom"), go = () => window.location.assign(href);
       lenis.stop(); document.documentElement.style.overflow = "hidden"; document.documentElement.style.touchAction = "none"; // nothing scrolls while we dive
-      lead = gsap.timeline().to(".sb-cta", { autoAlpha: 0, y: -14, duration: 0.35, ease: "power2.in" }, 0).to(".sb-hud", { opacity: 0, duration: 0.3 }, 0);
+      lead = gsap.timeline().to(".sb-cta", { autoAlpha: 0, y: -14, duration: 0.35, ease: "power2.in" }, 0).to(".sb-hud", { opacity: 0, duration: 0.3 }, 0)
+        .to([".sb-plans", ".sb-foot", ".sb-afterdim"], { autoAlpha: 0, duration: 0.35, ease: "power2.in" }, 0); // from the plans: they step aside so the dive is seen
       const arrive = (x, y) => { // where the light ends, in screen pixels: the glow is centred there, and the next page opens from there
         try { sessionStorage.setItem("dmge-arrive", JSON.stringify({ x: x / window.innerWidth, y: y / window.innerHeight, t: Date.now() })); } catch { /* no memory: the next page just appears */ }
         bloom.style.setProperty("--ox", x + "px"); bloom.style.setProperty("--oy", y + "px");
@@ -282,7 +330,7 @@ export default function Scrapbook() {
       window.removeEventListener("pageshow", back); departRef.current = null; lead?.kill(); leaving?.kill();
       window.removeEventListener("pointermove", move); window.removeEventListener("resize", resize);
       jellySeq.destroy(); filmSeq.destroy(); diveSeq.destroy(); fade?.kill(); wordsTl.current = null;
-      gsap.ticker.remove(tick); lenis.destroy(); tl.scrollTrigger?.kill(); tl.kill(); open.revert(); // revert, not kill: under StrictMode the effect runs twice, and a killed from() would leave the headline stranded below its line
+      gsap.ticker.remove(tick); lenis.destroy(); tl.scrollTrigger?.kill(); tl.kill(); after.scrollTrigger?.kill(); after.kill(); open.revert(); // revert, not kill: under StrictMode the effect runs twice, and a killed from() would leave the headline stranded below its line
     };
   }, [reduced]);
 
@@ -327,30 +375,87 @@ export default function Scrapbook() {
         </div>
         <div className="sb-dim" />
         <div className="sb-reveal"><canvas ref={film} className="sb-film" /></div>
+        <div className="sb-scrim" />
         <div className="sb-dive"><div className="sb-dive-pic"><canvas ref={dive} /><i className="sb-dive-edge" /></div></div>
       </div>
 
-      <main className="sb-track" style={reduced ? undefined : { height: TRACK_VH + "vh" }}>
-        <section className="sb-hero">
-          <h1 className="sb-h1" aria-label="Know what your work is worth.">
-            <span className="sb-line"><span>Know what your <em>work</em> is worth.</span></span>
-          </h1>
-        </section>
-        <a className="sb-signin" href={SIGN_IN}>Sign in</a>
-        <p className="sb-hint">Scroll to start</p>
-        <p className="sb-message" aria-label={plain(SAYINGS[saying].join(" "))}>
-          {SAYINGS[saying].map((line, li) => (
-            <span key={li} className="sb-ln">
-              {wordsOf(line).flatMap((w, i) => [i ? " " : null, <span key={i} className="sb-word" aria-hidden="true">{w.accent ? <em>{w.text}</em> : w.text}</span>])}
-            </span>
-          ))}
-        </p>
-        <div className="sb-cta">
-          <h2>Your next quote <em>starts here.</em></h2>
-          <a className="sb-btn" href={NEXT} onClick={(e) => departRef.current?.(e)}>Start pricing</a>
+      <main className="sb-main">
+        <div className="sb-track" style={reduced ? undefined : { height: TRACK_VH + "vh" }}>
+          <section className="sb-hero">
+            <h1 className="sb-h1" aria-label="Know what your work is worth.">
+              <span className="sb-line"><span>Know what your <em>work</em> is worth.</span></span>
+            </h1>
+            <p className="sb-sub">Pick your craft, get three fair prices, and send the invoice. For creative freelancers.</p>
+          </section>
+          <a className="sb-signin" href={SIGN_IN}>Sign in</a>
+          <p className="sb-hint">Scroll to start</p>
+          <p className="sb-message" aria-label={plain(SAYINGS[saying].join(" "))}>
+            {SAYINGS[saying].map((line, li) => (
+              <span key={li} className="sb-ln">
+                {wordsOf(line).flatMap((w, i) => [i ? " " : null, <span key={i} className="sb-word" aria-hidden="true">{w.accent ? <em>{w.text}</em> : w.text}</span>])}
+              </span>
+            ))}
+          </p>
+          <section className="sb-note" aria-labelledby="sb-note-h">
+            <h2 className="sb-note-h" id="sb-note-h">Every price shows its <em>working</em>.</h2>
+            <div className="sb-note-card">
+              <p className="sb-note-lab">{EXAMPLE.title}</p>
+              <ol className="sb-note-rows">
+                {EXAMPLE.rows.map((r) => (
+                  <li key={r.label} className="sb-note-row"><span>{r.label}{r.mult && <i>{times(r.mult)}</i>}</span><b>{dollars(r.value)}</b></li>
+                ))}
+              </ol>
+              <div className="sb-note-tiers">
+                <p className="sb-note-tier"><small>Budget</small><b>{dollars(EXAMPLE.budget)}</b></p>
+                <p className="sb-note-tier is-fair"><small>Fair</small><b>{dollars(EXAMPLE.fair)}</b></p>
+                <p className="sb-note-tier"><small>Premium</small><b>{dollars(EXAMPLE.premium)}</b></p>
+              </div>
+              <p className="sb-note-keep">Creative fee {dollars(EXAMPLE.fee)} + usage licence {dollars(EXAMPLE.licence)}. You keep about <b>{dollars(EXAMPLE.keep)}</b> after a {TAX_SET_ASIDE}% tax set-aside.</p>
+            </div>
+            <p className="sb-note-fine">An example, worked out with DMGE's own starter rates.</p>
+          </section>
+          {/* the crafts and the call to action: separate moments over the film; in the still version (reduced motion) they share one picture of the galaxy */}
+          <div className="sb-finale">
+            <section className="sb-crafts" aria-labelledby="sb-crafts-h">
+              <h2 className="sb-crafts-h" id="sb-crafts-h">{CRAFTS.roles} roles. {CRAFTS.fields} fields. <em>Yours</em> is here.</h2>
+              <ul className="sb-tags">
+                {CRAFTS.shown.map((name) => <li key={name} className="sb-tag">{name}</li>)}
+                <li className="sb-tag is-more">+{CRAFTS.more} more</li>
+              </ul>
+            </section>
+            <div className="sb-cta">
+              <h2>Your next quote <em>starts here.</em></h2>
+              <a className="sb-btn" href={NEXT} onClick={(e) => departRef.current?.(e)}>Start pricing</a>
+              <p className="sb-free">Free to start. No card needed.</p>
+            </div>
+          </div>
+          <div className="sb-hud" aria-hidden="true"><span>{String(pct).padStart(3, "0")}%</span><span>{chapter}</span></div>
         </div>
-        <div className="sb-hud" aria-hidden="true"><span>{String(pct).padStart(3, "0")}%</span><span>{chapter}</span></div>
+
+        <section className="sb-plans" aria-labelledby="sb-plans-h">
+          <h2 className="sb-plans-h" id="sb-plans-h">Free to <em>start</em>.</h2>
+          <p className="sb-plans-sub">Upgrade when your work needs more room. Prices in US dollars.</p>
+          <div className="sb-plan-grid">
+            {PLANS.map((p) => (
+              <article key={p.key} className="sb-plan" aria-labelledby={`sb-plan-${p.key}`}>
+                <h3 id={`sb-plan-${p.key}`}>{p.name}</h3>
+                <p className="sb-plan-price">{dollars(p.monthly)}{p.monthly > 0 && <small>a month</small>}</p>
+                {p.monthly > 0 ? <p className="sb-plan-alt">or {dollars(p.annual)} a year</p> : <p className="sb-plan-pill">Free forever</p>}
+                <ul>{p.bullets.map((b) => <li key={b}>{b}</li>)}</ul>
+              </article>
+            ))}
+          </div>
+          <a className="sb-btn sb-plans-go" href={NEXT} onClick={(e) => departRef.current?.(e)}>Start free</a>
+        </section>
       </main>
+      <footer className="sb-foot">
+        <Wordmark size={18} color="#F6F0FF" />
+        <span>© {new Date().getFullYear()} DMGE</span>
+        <span className="sb-foot-gap" />
+        <a href={SIGN_IN}>Sign in</a>
+        {LEGAL_LINKS.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
+      </footer>
+      <div className="sb-afterdim" aria-hidden="true" />
       <div className="sb-bloom" aria-hidden="true" />
     </div>
   );

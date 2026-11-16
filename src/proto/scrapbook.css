@@ -1,4 +1,5 @@
 @font-face { font-family: "Titan One"; src: url("../world/assets/fonts/TitanOne.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("../world/assets/fonts/Nunito.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
 :root { --ink: #F6F0FF; --pink: #FF9EC7; --blue: #8EC5FF; --mint: #9BF0C8; --butter: #FFE98A; --lilac: #C7B8FF; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #05030D; color: var(--ink); font-family: "DM Sans", system-ui, sans-serif; }
@@ -15,11 +16,11 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes sbFloat { from { margin-top: -10px; rotate: -3deg; } to { margin-top: 12px; rotate: 4deg; } }
 /* The entrances of the jelly and the hint are CSS animations, not tweens: a tween would leave its end value behind and, if you scroll while it is still
    running, overwrite the fade-out the scroll timeline has already applied (the hint stayed on over the message). An animation lets go when it ends. */
-.sb-jelly-wrap { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 7vh; /* centred a little low, so the headline above has air */ transform-origin: 50% 50%; mix-blend-mode: screen;
+.sb-jelly-wrap { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--jelly-top, 30vh) 0 var(--jelly-bottom, 66px); /* the room between the words at the top and the hint, set by Scrapbook.jsx */ transform-origin: 50% 50%; mix-blend-mode: screen;
   animation: sbJellyIn 1.6s cubic-bezier(.215, .61, .355, 1) .4s backwards; }
 @keyframes sbJellyIn { from { opacity: 0; transform: scale(.82); } }
 @keyframes sbHintIn { from { opacity: 0; } }
-.sb-scrolled .sb-jelly-wrap, .sb-scrolled .sb-hint { animation: none; } /* the first scroll ends the entrances at once, so the scroll timeline has the last word */
+.sb-scrolled .sb-jelly-wrap, .sb-scrolled .sb-hint, .sb-scrolled .sb-sub { animation: none; } /* the first scroll ends the entrances at once, so the scroll timeline has the last word */
 /* the logo frames are black around the jelly, so screen-blending makes the black see-through. A soft glow is baked into the frames and spills into a margin
    around the picture, so the jelly's edge is soft, and where it grazes the picture's edge it dissolves into the glow instead of being sliced. The margin
    fades to pure black before the canvas edge, so nothing needs masking. */
@@ -29,11 +30,14 @@ html.lenis, html.lenis body { height: auto; }
 /* scroll track + overlay text. The track height is set from Scrapbook.jsx (TRACK_VH) so it follows the length of the scroll timeline. */
 .sb-track { position: relative; }
 /* the headline starts under the Sign in pill (18px from the top, 44px tall) at every width: it spans most of the screen, so it would otherwise run behind it */
-.sb-hero { position: fixed; inset: 0; display: grid; place-items: start center; padding-top: max(6vh, 80px); text-align: center; pointer-events: none; z-index: 2; }
+.sb-hero { position: fixed; inset: 0; display: grid; place-items: start center; align-content: start; row-gap: clamp(10px, 1.8vh, 16px); padding-top: max(6vh, 80px); text-align: center; pointer-events: none; z-index: 2; }
 .sb-h1 { font: 400 clamp(34px, min(5.6vw, 8.6vh), 92px)/1 "Titan One", sans-serif; /* on a short screen the height sets the size too, so the headline stays above the jelly */ letter-spacing: 0.01em; text-transform: uppercase; text-shadow: 0 4px 40px rgba(5,3,13,.55); }
 .sb-h1 em, .sb-message em, .sb-cta em { font-style: normal; color: var(--butter); }
 .sb-line { display: block; overflow: hidden; padding: .04em 0 .08em; }
 .sb-line > span { display: inline-block; }
+/* the line under the headline: what DMGE is and who it is for, in plain words. It arrives after the headline and leaves with it. */
+.sb-sub { max-width: 32em; margin: 0 auto; padding: 0 20px; font: 700 clamp(16px, min(1.45vw, 2.4vh), 21px)/1.45 "Nunito", "DM Sans", system-ui, sans-serif; color: #E7DEFA;
+  text-shadow: 0 1px 2px rgba(5, 3, 13, .9), 0 2px 16px rgba(5, 3, 13, .7); animation: sbHintIn 1s cubic-bezier(.25, .46, .45, .94) .9s backwards; }
 /* The hint is near-white with a lilac glow, and the glow (not the text, which would dip below the old brightness) slowly breathes once it has arrived. Both
    animations end at the first scroll (.sb-scrolled below), so the scroll timeline fades it out as before. */
 .sb-hint { position: fixed; left: 50%; bottom: 3.5vh; transform: translateX(-50%); white-space: nowrap; /* left: 50% leaves it half the screen to wrap in */ font: 600 15px/1 "DM Sans"; letter-spacing: .24em; text-transform: uppercase; color: rgba(246, 240, 255, .96); z-index: 3;
@@ -46,7 +50,8 @@ html.lenis, html.lenis body { height: auto; }
   font: 400 clamp(44px, 7.4vw, 120px)/1.08 "Titan One", sans-serif; text-transform: uppercase; z-index: 3; pointer-events: none; }
 .sb-ln { display: block; text-wrap: balance; word-spacing: .12em; }
 .sb-word { opacity: 0; display: inline-block; }
-.sb-cta { position: fixed; left: 8vw; top: 50%; transform: translateY(-50%); text-align: left; max-width: 40vw; z-index: 4; opacity: 0; visibility: hidden; }
+.sb-cta { position: fixed; left: clamp(20px, 9vw, 200px); top: 50%; transform: translateY(-50%); text-align: left; max-width: 40vw; z-index: 4; opacity: 0; visibility: hidden; }
+.sb-free { margin-top: 18px; font: 700 15px/1.4 "Nunito", "DM Sans", sans-serif; color: #E7DEFA; }
 .sb-cta h2 { font: 400 clamp(36px, 5vw, 72px)/1 "Titan One", sans-serif; margin-bottom: 22px; text-shadow: 0 4px 30px rgba(5,3,13,.7); }
 .sb-cta em { font-style: italic; }
 .sb-btn { display: inline-block; padding: 18px 36px; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 55%), var(--butter); color: #2B2140; font: 700 17px "DM Sans"; text-decoration: none;
@@ -62,11 +67,11 @@ html.lenis, html.lenis body { height: auto; }
 
 /* reduced motion: a still, composed poster; no scroll scrubbing */
 .sb-reduced .sb-track { height: auto; }
-.sb-reduced .sb-hero, .sb-reduced .sb-hint, .sb-reduced .sb-message, .sb-reduced .sb-cta, .sb-reduced .sb-hud { position: relative; inset: auto; left: auto; transform: none; opacity: 1; visibility: visible; }
+.sb-reduced .sb-hero, .sb-reduced .sb-hint, .sb-reduced .sb-message, .sb-reduced .sb-note, .sb-reduced .sb-crafts, .sb-reduced .sb-cta, .sb-reduced .sb-hud { position: relative; inset: auto; left: auto; transform: none; opacity: 1; visibility: visible; }
 .sb-reduced .sb-hero { min-height: 100vh; }
 .sb-reduced .sb-word { opacity: 1; }
 .sb-reduced .sb-piece { animation: none; }
-@media (prefers-reduced-motion: reduce) { .sb-piece, .sb-btn, .sb-jelly-wrap, .sb-hint { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sb-piece, .sb-btn, .sb-jelly-wrap, .sb-hint, .sb-sub { animation: none !important; transition: none !important; } }
 
 /* the reveal: a 16:9 box fitted to the screen with a soft vignette, above the black dim. It fades in from black when the text is gone and its frames
    are scrubbed by the scroll: the blob bursts into the galaxy, then the galaxy loop turns (the burst ends on the loop's first picture). The call to
@@ -106,6 +111,100 @@ html.lenis, html.lenis body { height: auto; }
 }
 .sb-reduced .sb-hero { padding-top: 96px; } /* clear of the Sign in button */
 
+/* ── the example quote: a taped paper note in the left column; every figure comes from landingFacts.js (the app's own engine and starter rates). It is laid out
+   with flexbox, not a transform, because the scroll timeline moves it with y. ── */
+.sb-note { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  padding: 84px clamp(20px, 9vw, 200px) 5vh; pointer-events: none; opacity: 0; }
+.sb-note-h, .sb-crafts-h, .sb-plans-h { font: 400 clamp(30px, min(3.8vw, 6.4vh), 58px)/1.02 "Titan One", sans-serif; letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; }
+.sb-note-h { max-width: 11em; }
+.sb-note-h em, .sb-crafts-h em, .sb-plans-h em { font-style: normal; color: var(--butter); }
+.sb-note-card { position: relative; width: min(560px, 40vw); margin-top: clamp(16px, 2.6vh, 24px); padding: 22px 26px 20px; border-radius: 24px; color: #2B2140; background: #FFFBF4;
+  rotate: -1.1deg; box-shadow: 0 4px 0 rgba(0, 0, 0, .42), 0 26px 38px -18px rgba(0, 0, 0, .75); }
+.sb-note-card::before, .sb-plan::before { content: ""; position: absolute; top: -9px; left: 34px; width: 74px; height: 18px; border-radius: 2px; background: rgba(255, 233, 138, .93); rotate: -3deg; }
+.sb-note-lab { font: 800 12px/1.3 "Nunito", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #5B5170; }
+.sb-note-rows { list-style: none; margin-top: 6px; }
+.sb-note-row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 9px 0; border-bottom: 1px dashed rgba(43, 33, 64, .22); font: 700 16px/1.3 "Nunito", sans-serif; }
+.sb-note-row i { font-style: normal; font-weight: 800; color: #684DCC; margin-left: 7px; }
+.sb-note-row b, .sb-note-tier b { font: 400 19px "Titan One", sans-serif; font-variant-numeric: tabular-nums; }
+.sb-note-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.sb-note-tier { border-radius: 16px; padding: 10px 12px 11px; background: #F2E9DA; box-shadow: 0 2px 0 rgba(43, 33, 64, .18); }
+.sb-note-tier.is-fair { background: var(--mint); box-shadow: 0 3px 0 #5FC79A; }
+.sb-note-tier small { display: block; font: 800 11px "Nunito", sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #5B5170; }
+.sb-note-tier b { display: block; margin-top: 2px; font-size: clamp(20px, 1.9vw, 26px); }
+.sb-note-keep { margin-top: 14px; font: 700 15px/1.45 "Nunito", sans-serif; color: #5B5170; }
+.sb-note-keep b { color: #2B2140; font-weight: 900; }
+.sb-note-fine { margin-top: 16px; font: 700 13px/1.4 "Nunito", sans-serif; color: var(--lilac); }
+
+/* ── who it is for: a soft dark wash comes up on the side where the words sit (it stays for the call to action), and real roles from the app appear as paper tags ── */
+.sb-scrim { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(90deg, rgba(5, 3, 13, .84), rgba(5, 3, 13, .55) 30%, rgba(5, 3, 13, 0) 56%); }
+.sb-finale { display: contents; } /* only a box in the still version, where it holds the galaxy picture */
+.sb-crafts { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  padding: 84px clamp(20px, 9vw, 200px) 5vh; pointer-events: none; opacity: 0; }
+.sb-crafts-h { max-width: 10em; }
+.sb-tags { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin-top: clamp(16px, 2.6vh, 24px); max-width: min(560px, 42vw); }
+.sb-tag { font: 800 15px/1 "Nunito", sans-serif; color: #2B2140; background: #FFFBF4; border-radius: 16px; padding: 11px 15px; box-shadow: 0 3px 0 rgba(0, 0, 0, .42); }
+.sb-tag:nth-child(3n + 1) { rotate: -1.2deg; }
+.sb-tag:nth-child(3n + 2) { rotate: .8deg; }
+.sb-tag.is-more { background: var(--butter); }
+
+/* ── after the story: the plans and the footer scroll up over the galaxy, which keeps turning and dims behind them (.sb-afterdim sits above the call to action and
+   the counter, below the plans) ── */
+.sb-afterdim { position: fixed; inset: 0; z-index: 5; background: #05030D; opacity: 0; pointer-events: none; }
+.sb-plans { position: relative; z-index: 6; padding: 16vh clamp(20px, 9vw, 200px) 12vh; }
+.sb-plans-sub { margin-top: 12px; max-width: 34em; font: 700 clamp(15px, 1.3vw, 19px)/1.5 "Nunito", sans-serif; color: #E7DEFA; }
+.sb-plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); margin-top: clamp(26px, 4vh, 40px); max-width: 1120px; }
+.sb-plan { position: relative; padding: 24px 24px 22px; border-radius: 22px; color: #2B2140; background: #FFFBF4; box-shadow: 0 4px 0 rgba(0, 0, 0, .42), 0 22px 30px -16px rgba(0, 0, 0, .7); }
+.sb-plan:nth-child(1) { rotate: -.8deg; }
+.sb-plan:nth-child(2) { rotate: .5deg; }
+.sb-plan:nth-child(3) { rotate: -.4deg; }
+.sb-plan:nth-child(2)::before { left: auto; right: 34px; rotate: 2.5deg; }
+.sb-plan h3 { font: 400 24px "Titan One", sans-serif; text-transform: uppercase; letter-spacing: .01em; }
+.sb-plan-price { margin-top: 8px; font: 400 44px/1 "Titan One", sans-serif; font-variant-numeric: tabular-nums; }
+.sb-plan-price small { margin-left: 6px; font: 700 15px "Nunito", sans-serif; color: #5B5170; }
+.sb-plan-alt { margin-top: 8px; font: 700 13.5px "Nunito", sans-serif; color: #5B5170; }
+.sb-plan-pill { display: inline-block; margin-top: 8px; padding: 4px 11px; border-radius: 999px; background: var(--mint); font: 800 12.5px "Nunito", sans-serif; }
+.sb-plan ul { margin-top: 16px; list-style: none; display: grid; gap: 8px; font: 700 15px/1.35 "Nunito", sans-serif; }
+.sb-plan li { position: relative; padding-left: 17px; }
+.sb-plan li::before { content: ""; position: absolute; left: 0; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: #684DCC; }
+.sb-plans-go { margin-top: clamp(28px, 4vh, 40px); }
+.sb-foot { position: relative; z-index: 6; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; padding: 14px clamp(20px, 9vw, 200px) calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(246, 240, 255, .14); background: rgba(5, 3, 13, .5); font: 700 14px "Nunito", sans-serif; color: #E7DEFA; }
+.sb-foot-gap { margin-left: auto; }
+.sb-foot a { min-height: 44px; display: inline-flex; align-items: center; color: inherit; text-underline-offset: 3px; }
+.sb-btn:focus-visible, .sb-foot a:focus-visible { outline: 3px solid var(--butter); outline-offset: 3px; }
+
+@media (max-width: 700px) {
+  .sb-note { padding: 80px 18px 4vh; }
+  .sb-note-h, .sb-crafts-h, .sb-plans-h { font-size: clamp(28px, 8.2vw, 38px); }
+  .sb-note-card { width: 100%; padding: 18px 16px 16px; }
+  .sb-note-row { font-size: 15px; }
+  .sb-note-tiers { gap: 8px; }
+  .sb-note-tier { padding: 9px 9px 10px; }
+  .sb-note-tier small { font-size: 10px; letter-spacing: .08em; }
+  .sb-note-keep { font-size: 14px; }
+  .sb-scrim { background: linear-gradient(to bottom, rgba(5, 3, 13, 0) 28%, rgba(5, 3, 13, .86) 58%, rgba(5, 3, 13, .95)); }
+  .sb-crafts { justify-content: flex-end; padding: 84px 18px calc(9vh + 24px); }
+  .sb-tags { max-width: none; gap: 8px; }
+  .sb-tag { font-size: 14px; padding: 10px 13px; }
+  .sb-plans { padding: 14vh 18px 10vh; }
+  .sb-plan-grid { grid-template-columns: 1fr; gap: 22px; }
+  .sb-foot { padding-left: 18px; padding-right: 18px; }
+  .sb-note { padding-bottom: 52px; } /* the centred note stays above the counter */
+}
+/* a small phone (320 to 360 wide, or short): the quote is set a notch tighter so the whole note fits between the Sign in button and the counter */
+@media (max-width: 360px), (max-width: 700px) and (max-height: 700px) {
+  .sb-note { padding-top: 76px; }
+  .sb-note-h { font-size: 26px; }
+  .sb-note-card { margin-top: 12px; padding: 14px 14px 12px; }
+  .sb-note-lab { font-size: 11px; }
+  .sb-note-row { padding: 6px 0; font-size: 14px; }
+  .sb-note-row b { font-size: 17px; }
+  .sb-note-tiers { margin-top: 12px; }
+  .sb-note-tier b { font-size: 18px; }
+  .sb-note-keep { margin-top: 10px; font-size: 13px; }
+  .sb-note-fine { margin-top: 10px; font-size: 12px; }
+}
+
 /* reduced motion, composed: three still parts in order. The night scene with the still jelly sits behind the headline only (not fixed behind the whole page), so
    the sayings read on clean black and never lie on the blob; the call to action sits on a still of the galaxy art the film ends on, its empty left sky behind the
    words. Nothing here scrubs with the scroll, so the scroll hint and the progress counter are not shown. */
@@ -113,10 +212,18 @@ html.lenis, html.lenis body { height: auto; }
 .sb-reduced .sb-stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28%; background: linear-gradient(to bottom, rgba(5, 3, 13, 0), #05030D); pointer-events: none; } /* the scene melts into the black, no straight edge */
 .sb-reduced .sb-hint, .sb-reduced .sb-hud { display: none; }
 .sb-reduced .sb-message { min-height: 64vh; padding: 14vh clamp(24px, 9vw, 200px); justify-content: center; }
-.sb-reduced .sb-cta { min-height: 88vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; max-width: none;
-  padding: 12vh clamp(24px, 9vw, 200px) 14vh; background: linear-gradient(to bottom, #05030D, rgba(5, 3, 13, 0) 16%, rgba(5, 3, 13, 0) 84%, #05030D), linear-gradient(90deg, rgba(5, 3, 13, .94), rgba(5, 3, 13, .72) 38%, rgba(5, 3, 13, 0) 68%), url("../landing/galaxy.webp") right center / cover no-repeat, #05030D; } /* top and bottom fade into the black */
+.sb-reduced .sb-note { padding: 8vh clamp(24px, 9vw, 200px) 12vh; }
+.sb-reduced .sb-scrim, .sb-reduced .sb-afterdim { display: none; }
+/* the crafts and the call to action share one still of the galaxy art the film ends on, its empty left sky behind the words; top and bottom fade into the black */
+.sb-reduced .sb-finale { display: block; background: linear-gradient(to bottom, #05030D, rgba(5, 3, 13, 0) 14%, rgba(5, 3, 13, 0) 86%, #05030D),
+  linear-gradient(90deg, rgba(5, 3, 13, .94), rgba(5, 3, 13, .72) 38%, rgba(5, 3, 13, 0) 68%), url("../landing/galaxy.webp") right center / cover no-repeat, #05030D; }
+.sb-reduced .sb-crafts { padding: 16vh clamp(24px, 9vw, 200px) 6vh; }
+.sb-reduced .sb-cta { max-width: none; padding: 4vh clamp(24px, 9vw, 200px) 18vh; }
 .sb-reduced .sb-cta h2 { max-width: 12em; }
 @media (max-width: 700px) {
-  .sb-reduced .sb-cta { min-height: 100svh; justify-content: flex-end; padding: 0 7vw calc(9vh + 24px);
-    background: linear-gradient(to bottom, #05030D, rgba(5, 3, 13, 0) 12%, rgba(5, 3, 13, 0) 28%, rgba(5, 3, 13, .88) 64%, rgba(5, 3, 13, .96)), url("../landing/galaxy.webp") 66% 30% / cover no-repeat, #05030D; }
+  /* on a phone the galaxy sits at the top of its part, cropped round the orb, and the words follow on the dark below it */
+  .sb-reduced .sb-finale { padding-top: 44vh; background: linear-gradient(to bottom, #05030D 0, rgba(5, 3, 13, 0) 6vh, rgba(5, 3, 13, 0) 24vh, rgba(5, 3, 13, .9) 42vh, #05030D 54vh), /* stops in vh, like the picture, so it is fully dark before the picture ends */
+    url("../landing/galaxy.webp") 66% 0 / auto 60vh no-repeat, #05030D; }
+  .sb-reduced .sb-crafts { padding: 0 18px 6vh; }
+  .sb-reduced .sb-cta { padding: 2vh 18px 14vh; background: none; }
 }
