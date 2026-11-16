@@ -282,7 +282,7 @@ export default function Scrapbook() {
       window.removeEventListener("pageshow", back); departRef.current = null; lead?.kill(); leaving?.kill();
       window.removeEventListener("pointermove", move); window.removeEventListener("resize", resize);
       jellySeq.destroy(); filmSeq.destroy(); diveSeq.destroy(); fade?.kill(); wordsTl.current = null;
-      gsap.ticker.remove(tick); lenis.destroy(); tl.scrollTrigger?.kill(); tl.kill(); open.kill();
+      gsap.ticker.remove(tick); lenis.destroy(); tl.scrollTrigger?.kill(); tl.kill(); open.revert(); // revert, not kill: under StrictMode the effect runs twice, and a killed from() would leave the headline stranded below its line
     };
   }, [reduced]);
 

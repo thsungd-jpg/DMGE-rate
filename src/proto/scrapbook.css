@@ -15,7 +15,7 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes sbFloat { from { margin-top: -10px; rotate: -3deg; } to { margin-top: 12px; rotate: 4deg; } }
 /* The entrances of the jelly and the hint are CSS animations, not tweens: a tween would leave its end value behind and, if you scroll while it is still
    running, overwrite the fade-out the scroll timeline has already applied (the hint stayed on over the message). An animation lets go when it ends. */
-.sb-jelly-wrap { position: absolute; inset: 0; display: grid; place-items: center; transform-origin: 50% 50%; mix-blend-mode: screen;
+.sb-jelly-wrap { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 7vh; /* centred a little low, so the headline above has air */ transform-origin: 50% 50%; mix-blend-mode: screen;
   animation: sbJellyIn 1.6s cubic-bezier(.215, .61, .355, 1) .4s backwards; }
 @keyframes sbJellyIn { from { opacity: 0; transform: scale(.82); } }
 @keyframes sbHintIn { from { opacity: 0; } }
@@ -28,14 +28,15 @@ html.lenis, html.lenis body { height: auto; }
 
 /* scroll track + overlay text. The track height is set from Scrapbook.jsx (TRACK_VH) so it follows the length of the scroll timeline. */
 .sb-track { position: relative; }
-.sb-hero { position: fixed; inset: 0; display: grid; place-items: start center; padding-top: 6vh; text-align: center; pointer-events: none; z-index: 2; }
-.sb-h1 { font: 400 clamp(34px, 5.6vw, 92px)/1 "Titan One", sans-serif; letter-spacing: 0.01em; text-transform: uppercase; text-shadow: 0 4px 40px rgba(5,3,13,.55); }
+/* the headline starts under the Sign in pill (18px from the top, 44px tall) at every width: it spans most of the screen, so it would otherwise run behind it */
+.sb-hero { position: fixed; inset: 0; display: grid; place-items: start center; padding-top: max(6vh, 80px); text-align: center; pointer-events: none; z-index: 2; }
+.sb-h1 { font: 400 clamp(34px, min(5.6vw, 8.6vh), 92px)/1 "Titan One", sans-serif; /* on a short screen the height sets the size too, so the headline stays above the jelly */ letter-spacing: 0.01em; text-transform: uppercase; text-shadow: 0 4px 40px rgba(5,3,13,.55); }
 .sb-h1 em, .sb-message em, .sb-cta em { font-style: normal; color: var(--butter); }
 .sb-line { display: block; overflow: hidden; padding: .04em 0 .08em; }
 .sb-line > span { display: inline-block; }
 /* The hint is near-white with a lilac glow, and the glow (not the text, which would dip below the old brightness) slowly breathes once it has arrived. Both
    animations end at the first scroll (.sb-scrolled below), so the scroll timeline fades it out as before. */
-.sb-hint { position: fixed; left: 50%; bottom: 3.5vh; transform: translateX(-50%); font: 600 15px/1 "DM Sans"; letter-spacing: .24em; text-transform: uppercase; color: rgba(246, 240, 255, .96); z-index: 3;
+.sb-hint { position: fixed; left: 50%; bottom: 3.5vh; transform: translateX(-50%); white-space: nowrap; /* left: 50% leaves it half the screen to wrap in */ font: 600 15px/1 "DM Sans"; letter-spacing: .24em; text-transform: uppercase; color: rgba(246, 240, 255, .96); z-index: 3;
   text-shadow: 0 0 2px rgba(5, 3, 13, .8), 0 0 14px rgba(199, 184, 255, .8), 0 0 32px rgba(199, 184, 255, .45);
   animation: sbHintIn 1s cubic-bezier(.25, .46, .45, .94) 1.3s backwards, sbHintBreathe 4.6s ease-in-out 2.3s infinite; }
 @keyframes sbHintBreathe { 50% { text-shadow: 0 0 2px rgba(5, 3, 13, .8), 0 0 8px rgba(199, 184, 255, .35), 0 0 18px rgba(199, 184, 255, .15); } }
@@ -104,3 +105,18 @@ html.lenis, html.lenis body { height: auto; }
   .sb-btn { padding: 16px 30px; }
 }
 .sb-reduced .sb-hero { padding-top: 96px; } /* clear of the Sign in button */
+
+/* reduced motion, composed: three still parts in order. The night scene with the still jelly sits behind the headline only (not fixed behind the whole page), so
+   the sayings read on clean black and never lie on the blob; the call to action sits on a still of the galaxy art the film ends on, its empty left sky behind the
+   words. Nothing here scrubs with the scroll, so the scroll hint and the progress counter are not shown. */
+.sb-reduced .sb-stage { position: absolute; height: 100vh; height: 100svh; }
+.sb-reduced .sb-stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28%; background: linear-gradient(to bottom, rgba(5, 3, 13, 0), #05030D); pointer-events: none; } /* the scene melts into the black, no straight edge */
+.sb-reduced .sb-hint, .sb-reduced .sb-hud { display: none; }
+.sb-reduced .sb-message { min-height: 64vh; padding: 14vh clamp(24px, 9vw, 200px); justify-content: center; }
+.sb-reduced .sb-cta { min-height: 88vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; max-width: none;
+  padding: 12vh clamp(24px, 9vw, 200px) 14vh; background: linear-gradient(to bottom, #05030D, rgba(5, 3, 13, 0) 16%, rgba(5, 3, 13, 0) 84%, #05030D), linear-gradient(90deg, rgba(5, 3, 13, .94), rgba(5, 3, 13, .72) 38%, rgba(5, 3, 13, 0) 68%), url("../landing/galaxy.webp") right center / cover no-repeat, #05030D; } /* top and bottom fade into the black */
+.sb-reduced .sb-cta h2 { max-width: 12em; }
+@media (max-width: 700px) {
+  .sb-reduced .sb-cta { min-height: 100svh; justify-content: flex-end; padding: 0 7vw calc(9vh + 24px);
+    background: linear-gradient(to bottom, #05030D, rgba(5, 3, 13, 0) 12%, rgba(5, 3, 13, 0) 28%, rgba(5, 3, 13, .88) 64%, rgba(5, 3, 13, .96)), url("../landing/galaxy.webp") 66% 30% / cover no-repeat, #05030D; }
+}
