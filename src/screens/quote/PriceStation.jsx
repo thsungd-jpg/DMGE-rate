@@ -14,7 +14,7 @@ const TIERS = [
 
 // The last step: three honest prices, what you keep, and what the price is based on.
 export default function PriceStation({ ctx, onRestart, goTo }) {
-  const { baseRate, category, clients, selectedClientId, form, handleSave, materialsCost, model, price, profile, rate, role, saved, selectedTier, setNewTemplateForm, setSelectedTier, setShowSaveTemplateModal } = ctx;
+  const { baseRate, category, clients, selectedClientId, form, guest, handleSave, materialsCost, model, price, profile, rate, role, saved, selectedTier, setNewTemplateForm, setSelectedTier, setShowSaveTemplateModal } = ctx;
   const takeTax = Math.min(60, Math.max(0, Number(profile?.rateFinder?.taxRate ?? 25)));
   const licensing = hasLicensing(category, role.name), term = form.usageTerm || "1 year";
   const noun = unitNoun(model), percent = modelKind(model) === "percent" && !!form.deal;
@@ -67,10 +67,12 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
         })}
       </div>
       <div className="qw-actions qw-in">
-        <Go tone={saved ? "mint" : "pink"} onClick={handleSave}>{saved ? "Saved to log" : "Save to log"}</Go>
-        <button type="button" className="qw-paperbtn" onClick={() => { setNewTemplateForm({ name: "", notes: "" }); setShowSaveTemplateModal(true); }}><IconCopy size={17} /><span>Save as template</span></button>
+        {/* a guest's Save asks for a free account first (src/app/GuestAccount.jsx); templates live in an account, so that button waits until there is one */}
+        <Go tone={saved ? "mint" : "pink"} onClick={handleSave}>{guest ? "Save this quote" : saved ? "Saved to log" : "Save to log"}</Go>
+        {!guest && <button type="button" className="qw-paperbtn" onClick={() => { setNewTemplateForm({ name: "", notes: "" }); setShowSaveTemplateModal(true); }}><IconCopy size={17} /><span>Save as template</span></button>}
         <button type="button" className="qw-ghost" onClick={onRestart}>Start over</button>
       </div>
+      {guest && <p className="qw-small qw-in qw-guestnote">Saving needs a free account. No card needed.</p>}
       <Breakdown ctx={ctx} licensing={licensing} term={term} noun={noun} percent={percent} />
       <ul className="qw-summary qw-in" aria-label="What this price is based on">
         <li className="qw-tone-lilac">{role.name}</li>

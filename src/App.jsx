@@ -10,6 +10,7 @@ import Auth from "./components/Auth";
 import { Mark } from "./components/Brand";
 import { devMock } from "./dev/mock";
 import { AppTopBar, AppDock } from "./app/AppChrome";
+import GuestAccount from "./app/GuestAccount";
 import { playCalculate, playSave, playEmail, playGlow, isMuted, toggleMuted } from "./utils/sfx";
 import { TIERS, loadSubscription, canAddTemplate, canExportCSV, canViewAnalytics, canExportPDF, canWhiteLabel, getJobsWithinWindow, canCloudSync } from "./utils/subscription";
 import { createInvoicePayLink, PAY_LINK_ENABLED } from "./utils/payments";
@@ -327,6 +328,36 @@ async function deleteClientFromStorage(id, tier, user) {
   return updated;
 }
 
+// The next invoice number on this profile (every new job gets one), with the invoice and due dates for a job saved now.
+function nextInvoiceFor(profile) {
+  const n = (profile.lastInvoiceNumber || (profile.invoiceStartNumber - 1)) + 1;
+  const now = Date.now();
+  return {
+    profile: { ...profile, lastInvoiceNumber: n },
+    invoiceNumber: `${profile.invoicePrefix}${n}`,
+    invoiceDate: new Date(now).toISOString(),
+    dueDate: new Date(now + 14 * 24 * 60 * 60 * 1000).toISOString(),
+  };
+}
+
+// ─────────────────────────────────────────────
+// GUEST MODE
+// The landing's "Start pricing" opens the calculator without an account (/?start=1). The account is asked for only when the visitor wants to keep something
+// (src/app/GuestAccount.jsx). Guest mode is the address: a reload stays in it, and the browser's Back returns to the landing. A quote the guest asked to keep
+// waits in the tab's sessionStorage, so it survives the round trip through Google's sign-in, and becomes their first job once the account exists. A guest
+// writes nothing to the device's account storage: a signed-out account's data on a shared device stays as it was.
+// ─────────────────────────────────────────────
+const PENDING_KEY = "dmge-pending-quote";
+const GUEST_TABS = new Set(["calc", "tutorial"]); // what a guest can open; anything else opens the account dialog
+const tabStore = {
+  get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* storage off: this page still holds it */ } },
+  drop: (k) => { try { sessionStorage.removeItem(k); } catch { /* nothing kept */ } },
+};
+function readPendingQuote() {
+  try { return JSON.parse(tabStore.get(PENDING_KEY) || "null"); } catch { return null; }
+}
+
 // ─────────────────────────────────────────────
 // MAIN APP
 // ─────────────────────────────────────────────
@@ -480,7 +511,33 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(devMock ? devMock.user : null);
   const [authLoading, setAuthLoading] = useState(!devMock);
   const [recoveredMode, setRecoveredMode] = useState(false);
-  const [authOpen, setAuthOpen] = useState(() => new URLSearchParams(window.location.search).has("signin")); // the sign-in page on the scene, opened from the landing's Start buttons
+  const [authOpen, setAuthOpen] = useState(() => new URLSearchParams(window.location.search).has("signin")); // the sign-in page on the scene, opened from the landing's Sign in button
+  // pricing without an account (GUEST MODE, above). A new guest visit starts with nothing kept: a quote left from a sign-in that was given up on is not filed later.
+  const [guest, setGuest] = useState(() => {
+    const start = new URLSearchParams(window.location.search).has("start");
+    if (start) tabStore.drop(PENDING_KEY);
+    return start;
+  });
+  const [accountAsk, setAccountAsk] = useState(null); // why the guest's account dialog is open: "save", "account" or "tab"
+  const [subReady, setSubReady] = useState(false); // this user's plan has been read (until then the tier is the default, free)
+  const pendingRef = useRef(null); // the quote a guest asked to keep, also held here in case the tab's storage is off
+  const isGuest = !currentUser && guest;
+
+  // guest mode ends once there is an account (and ?start leaves the address, so signing out later lands on the landing); with no dock the Quote bar sits low
+  useEffect(() => {
+    if (!currentUser || !guest) return;
+    setGuest(false);
+    setAccountAsk(null);
+    const q = new URLSearchParams(window.location.search);
+    q.delete("start");
+    const s = q.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${s ? `?${s}` : ""}${window.location.hash}`);
+  }, [currentUser, guest]);
+  useEffect(() => {
+    if (!isGuest) return undefined;
+    document.documentElement.dataset.dock = "none";
+    return () => { delete document.documentElement.dataset.dock; };
+  }, [isGuest]);
   // Arriving through the landing's orb (see the script in index.html): once there is something to show, the glow opens like an iris onto it. The iris is a
   // main-thread animation and its clock starts when the class lands, so wait until the background liquid has drawn its first frame (or 1.5 s), and then two
   // more frames, so the heavy first layout and paint are over before it starts instead of eating it. Without the arrival class this does nothing.
@@ -552,34 +609,48 @@ export default function App() {
     };
   }, []);
 
-  // 1. Load user and subscription
+  // 1. Load user and subscription. (The first sign-in used to open the Tutorial; it no longer takes over, so a new account lands on its quote or its first
+  // job. The Tutorial is a button on the Quote page and in More.)
   useEffect(() => {
-    if (!currentUser) return;
-    if (devMock) setSubscription({ tier: devMock.tier, stripe_customer_id: null });
-    else loadSubscription().then(setSubscription);
-
-    const hasSeen = localStorage.getItem('rateapp_has_seen_tutorial');
-    if (!hasSeen) {
-      setTab('tutorial');
-      localStorage.setItem('rateapp_has_seen_tutorial', 'true');
-    }
+    if (!currentUser) { setSubReady(false); return; }
+    if (devMock) { setSubscription({ tier: devMock.tier, stripe_customer_id: null }); setSubReady(true); }
+    else loadSubscription().then(setSubscription, () => {}).finally(() => setSubReady(true));
   }, [currentUser]);
 
-  // 2. Load data once tier is known
+  // 2. Load data once tier is known. The jobs load first because loading them can give out invoice numbers, which the profile then records.
+  // A quote kept as a guest is saved here, as the first job, once the plan has been read (so it lands where this plan keeps jobs), numbered like any other save.
   useEffect(() => {
-    if (!currentUser || !subscription?.tier) return;
+    if (!currentUser || !subscription?.tier) return undefined;
     const tier = subscription.tier;
-    loadProfile(tier, currentUser).then(p => {
+    let live = true;
+    (async () => {
+      let list = await loadJobs(tier, currentUser);
+      let p = await loadProfile(tier, currentUser);
+      const pending = live && subReady ? (pendingRef.current || readPendingQuote()) : null;
+      if (pending) {
+        pendingRef.current = null;
+        tabStore.drop(PENDING_KEY);
+        const { id, invoiceNumber: _n, invoiceDate: _d, dueDate: _due, date: _date, ...quote } = pending; // a new job: its own id and number
+        const next = nextInvoiceFor(p);
+        p = next.profile;
+        await saveProfile(p, tier, currentUser);
+        list = await saveJob({ ...quote, date: next.invoiceDate, invoiceNumber: next.invoiceNumber, invoiceDate: next.invoiceDate, dueDate: next.dueDate }, tier, currentUser);
+      }
+      if (!live) return;
       setProfile(p);
       setOwnRate(p.defaultBaseRate || 25);
       const d = pdfQuotaDayKey();
       const pq = p.pdfQuota;
       setTodayPdfCount(pq && pq.day === d ? pq.count : 0);
-    });
-    loadJobs(tier, currentUser).then(setJobs);
-    loadTemplatesFromStorage(tier, currentUser).then(setTemplates);
-    loadClientsFromStorage(tier, currentUser).then(setClients);
-  }, [currentUser, subscription?.tier]);
+      setJobs(list);
+      if (pending) { setSaved(true); setTab("history"); try { playSave(); } catch {} }
+    })().catch((e) => console.error("[load]", e));
+    loadTemplatesFromStorage(tier, currentUser).then((t) => { if (live) setTemplates(t); });
+    loadClientsFromStorage(tier, currentUser).then((c) => { if (live) setClients(c); });
+    return () => { live = false; };
+    // keyed on the user's id: sign-up hands over the same user twice (the sign-in event, then the form) and a token refresh hands it over again; none of
+    // those is a new user, and reloading then would cut short the save of a kept quote
+  }, [currentUser?.id, subscription?.tier, subReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!currentUser) return;
@@ -640,8 +711,8 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     );
   }
 
-  // Logged-out visitors get the animated Liquid Ledger landing, which hosts sign-in.
-  if (!currentUser) {
+  // Logged-out visitors get the scroll landing; its "Start pricing" opens the calculator as a guest (GUEST MODE, above), its "Sign in" the page above.
+  if (!currentUser && !guest) {
     return (
       <Suspense fallback={<div style={{ height: "100vh", background: "#05030D" }} />}>
         <Scrapbook />
@@ -665,11 +736,20 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     setPrice(null);
   };
 
+  // A guest's profile lives on this page only (GUEST MODE, above): writing it would replace the profile a signed-out account left on this device.
+  const keepProfile = (p, tier, user) => (user ? saveProfile(p, tier, user) : Promise.resolve());
+
+  // Guests see the calculator and the tutorial; anything else lives in an account, so it opens the account dialog instead.
+  const goTab = (next) => {
+    if (!currentUser && typeof next === "string" && !GUEST_TABS.has(next)) { setAccountAsk("tab"); return; }
+    setTab(next);
+  };
+
   // "My crafts": a craft the user adds is kept on the profile (so it follows them), and a copy goes into every job and template that uses it.
   const saveCrafts = (crafts) => {
     const p = { ...profile, customCrafts: crafts };
     setProfile(p);
-    return saveProfile(p, userTier, currentUser);
+    return keepProfile(p, userTier, currentUser);
   };
   const addCustomCraft = (craft) => saveCrafts(addCraft(profile.customCrafts, craft));
   const removeCustomCraft = (name) => {
@@ -722,57 +802,64 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     setResetKey(prev => prev + 1);
     setGlowStep('role');
   }
+  // The job record for the quote on screen, without its invoice number and dates: handleSave gives those out, or, for a guest's kept quote, the first load
+  // after the account exists (effect 2).
+  const jobFromQuote = () => ({
+    ...form,
+    baseRate,
+    rateMode: rate.mode, // how the rate was reached (typical, goal, mine, deal); a saved job reopens on its own rate whatever this says
+    sizeMult: rate.sizeMult, // baseRate already includes this (a 24 x 36 in poster is the base rate x 1.8); kept so the job can be reopened
+    category,
+    role: role.name,
+    model: model.type,
+    customCraft: role.custom ? craftPayload(role) : undefined, // a craft of the user's own travels with the job so it reopens anywhere
+    materialsCost,
+    materials: [
+      ...mats.map(m => ({ name: m.name, cost: matPriceOverrides[m.name] ?? m.cost, qty: matQtys[m.name] || 0 })),
+      ...customMaterials.map(m => ({ name: m.name, cost: matPriceOverrides[m.name] ?? m.cost, qty: matQtys[m.name] || 0 }))
+    ].filter(m => m.qty > 0),
+    travelExpense: form.travelExpense,
+    invoiceTotal: undefined, // a re-quote invalidates any earlier invoice total
+    usageTerm: hasLicensing(category, role.name) ? form.usageTerm : undefined,
+    exclusive: hasLicensing(category, role.name) && !!form.exclusive,
+    price: price[selectedTier === "low" ? "low" : selectedTier === "premium" ? "premium" : "fair"],
+    status: form.status || "pending",
+    clientId: selectedClientId || null,
+    invoiceStatus: form.invoiceStatus || "pending",
+    sentAt: form.sentAt || null,
+    paidAt: form.paidAt || null,
+    notes: form.notes
+  });
+
   async function handleSave() {
+    // A guest: keep the quote for the tab and ask for the account. It becomes their first job once the account exists (effect 2).
+    if (!currentUser) {
+      const quote = jobFromQuote();
+      pendingRef.current = quote;
+      tabStore.set(PENDING_KEY, JSON.stringify(quote));
+      setAccountAsk("save");
+      return;
+    }
     try {
       // If we're editing an existing job, preserve its invoice details
       const isEdit = !!form.id;
-      let nextInvoice = profile.lastInvoiceNumber || (profile.invoiceStartNumber - 1);
       let invoiceNumber = form.invoiceNumber;
       let invoiceDate = form.invoiceDate || new Date().toISOString();
       let dueDate = form.dueDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
 
       if (!isEdit || !invoiceNumber) {
-        nextInvoice += 1;
-        invoiceNumber = `${profile.invoicePrefix}${nextInvoice}`;
-        invoiceDate = new Date().toISOString();
-        dueDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
-
-        const updatedProfile = { ...profile, lastInvoiceNumber: nextInvoice };
-        setProfile(updatedProfile);
-        await saveProfile(updatedProfile, userTier, currentUser);
+        const next = nextInvoiceFor(profile);
+        ({ invoiceNumber, invoiceDate, dueDate } = next);
+        setProfile(next.profile);
+        await saveProfile(next.profile, userTier, currentUser);
       }
 
-      const activeMaterials = [
-        ...mats.map(m => ({ name: m.name, cost: matPriceOverrides[m.name] ?? m.cost, qty: matQtys[m.name] || 0 })),
-        ...customMaterials.map(m => ({ name: m.name, cost: matPriceOverrides[m.name] ?? m.cost, qty: matQtys[m.name] || 0 }))
-      ].filter(m => m.qty > 0);
-
       const updatedJobs = await saveJob({
-        ...form,
-        baseRate,
-        rateMode: rate.mode, // how the rate was reached (typical, goal, mine, deal); a saved job reopens on its own rate whatever this says
-        sizeMult: rate.sizeMult, // baseRate already includes this (a 24 x 36 in poster is the base rate x 1.8); kept so the job can be reopened
-        category,
-        role: role.name,
-        model: model.type,
-        customCraft: role.custom ? craftPayload(role) : undefined, // a craft of the user's own travels with the job so it reopens anywhere
-        materialsCost,
-        materials: activeMaterials,
-        travelExpense: form.travelExpense,
-        invoiceTotal: undefined, // a re-quote invalidates any earlier invoice total
-        usageTerm: hasLicensing(category, role.name) ? form.usageTerm : undefined,
-        exclusive: hasLicensing(category, role.name) && !!form.exclusive,
-        price: price[selectedTier === "low" ? "low" : selectedTier === "premium" ? "premium" : "fair"],
+        ...jobFromQuote(),
         date: invoiceDate,
-        status: form.status || "pending",
-        clientId: selectedClientId || null,
         invoiceNumber,
         invoiceDate,
         dueDate,
-        invoiceStatus: form.invoiceStatus || "pending",
-        sentAt: form.sentAt || null,
-        paidAt: form.paidAt || null,
-        notes: form.notes
       }, userTier, currentUser);
 
       setJobs(updatedJobs);
@@ -1196,6 +1283,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     fmtDate,
     form,
     glowStep,
+    guest: isGuest, // pricing without an account (GUEST MODE, above)
     handleAddCustomMaterial,
     handleCalc,
     handleDeleteJob,
@@ -1241,7 +1329,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     roleIdx,
     saveClientToStorage,
     saveJob,
-    saveProfile,
+    saveProfile: keepProfile, // a guest's profile is not written to the device
     saveTemplateToStorage,
     saved,
     selectedClientId,
@@ -1274,7 +1362,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     setShowMatModal,
     setShowSaveTemplateModal,
     setShowUpgradeModal,
-    setTab,
+    setTab: goTab, // a guest's way to the account pages goes through the account dialog
     setTemplates,
     setUpgradeFeature,
     showDeleteModal,
@@ -1319,7 +1407,8 @@ return (
       <AppTopBar
         tab={tab}
         userTier={userTier}
-        setTab={setTab}
+        setTab={goTab}
+        onSignUp={isGuest ? () => setAccountAsk("account") : undefined}
         brand={{ name: brandName, logo: brandLogo }}
         baseRate={baseRate}
         baseRateHasCents={baseRateHasCents}
@@ -1362,16 +1451,28 @@ return (
         </div>
       </div>
 
-      <AppDock
-        tab={tab}
-        setTab={setTab}
-        canViewInsights={canViewAnalytics(userTier)}
-        onLockedInsights={() => { setUpgradeFeature("analytics"); setShowUpgradeModal(true); }}
-        jobCount={dashboardJobCount}
-        onSignOut={() => (devMock ? window.location.assign("/") : supabase.auth.signOut())}
-      />
+      {/* a guest has no dock: their pages are the quote and the tutorial (the Quote page's own Tutorial button), and the top bar's Sign up */}
+      {!isGuest && (
+        <AppDock
+          tab={tab}
+          setTab={setTab}
+          canViewInsights={canViewAnalytics(userTier)}
+          onLockedInsights={() => { setUpgradeFeature("analytics"); setShowUpgradeModal(true); }}
+          jobCount={dashboardJobCount}
+          onSignOut={() => (devMock ? window.location.assign("/") : supabase.auth.signOut())}
+        />
+      )}
 
       <AppModals ctx={ctx} />
+
+      {isGuest && accountAsk && (
+        // closing it without an account lets the kept quote go: a later Sign up should not file a quote that may have changed since
+        <GuestAccount
+          reason={accountAsk}
+          onClose={() => { setAccountAsk(null); pendingRef.current = null; tabStore.drop(PENDING_KEY); }}
+          onAuthSuccess={(user) => { if (user) setCurrentUser(user); }}
+        />
+      )}
     </>
   );
 }

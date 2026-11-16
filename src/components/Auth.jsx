@@ -39,9 +39,10 @@ const SUBMIT = {
 /**
  * variant "card": the sign-in card embedded in the landing's final chapter.
  * variant "page": standalone centered card (password-recovery link lands here).
+ * variant "bare": the form alone, for a dialog that titles itself (the guest's account step, src/app/GuestAccount.jsx); onModeChange says which form shows.
  * All Supabase auth logic is unchanged from the previous version.
  */
-export default function Auth({ onAuthSuccess, initialMode = 'login', variant = 'page' }) {
+export default function Auth({ onAuthSuccess, initialMode = 'login', variant = 'page', onModeChange }) {
   const [mode, setMode] = useState(initialMode); // 'login', 'register', 'forgot_password', 'update_password'
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
@@ -128,19 +129,9 @@ export default function Auth({ onAuthSuccess, initialMode = 'login', variant = '
     }
   };
 
-  const switchMode = (next) => { setMode(next); setError(''); setMessage(''); };
+  const switchMode = (next) => { setMode(next); setError(''); setMessage(''); onModeChange?.(next); }; // "bare": the dialog around the form titles itself by mode
 
-  const card = (
-    <PBox bg="var(--paper)" className="auth-card" style={{ padding: 'clamp(22px, 5vw, 36px)', width: '100%', maxWidth: 460 }}>
-      {variant === 'page' && (
-        <div className="auth-mark">
-          <Wordmark size={26} />
-        </div>
-      )}
-      <h2 className="auth-title">
-        <Title text={TITLES[mode]} />
-      </h2>
-
+  const formEl = (
       <form onSubmit={handleSubmit} noValidate>
         {mode === 'register' && (
           <div style={{ marginBottom: 16 }}>
@@ -205,9 +196,9 @@ export default function Auth({ onAuthSuccess, initialMode = 'login', variant = '
           {loading ? 'One moment…' : SUBMIT[mode]}
         </PBtn>
 
-        {mode === 'login' && (
+        {(mode === 'login' || mode === 'register') && (
           <>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '4px 0 16px', color: 'var(--ink-3)', fontSize: 13 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '4px 0 16px', color: 'var(--ink-2)', fontSize: 13 }}>
               <span style={{ height: 1, background: 'var(--line-strong)', flex: 1 }} />
               or
               <span style={{ height: 1, background: 'var(--line-strong)', flex: 1 }} />
@@ -222,11 +213,29 @@ export default function Auth({ onAuthSuccess, initialMode = 'login', variant = '
         <div style={{ textAlign: 'center', fontSize: 14, color: 'var(--ink-2)' }}>
           {mode === 'login' ? (
             <>New here? <button type="button" className="auth-link" onClick={() => switchMode('register')}>Create an account</button></>
+          ) : mode === 'register' ? (
+            <>Already have an account? <button type="button" className="auth-link" onClick={() => switchMode('login')}>Sign in</button></>
           ) : mode === 'update_password' ? null : (
             <>Back to <button type="button" className="auth-link" onClick={() => switchMode('login')}>sign in</button></>
           )}
         </div>
       </form>
+  );
+
+  // "bare": just the form, for a dialog that brings its own surface and title (the guest's "Keep this quote", src/app/GuestAccount.jsx)
+  if (variant === 'bare') return <div className="auth-bare">{formEl}</div>;
+
+  const card = (
+    <PBox bg="var(--paper)" className="auth-card" style={{ padding: 'clamp(22px, 5vw, 36px)', width: '100%', maxWidth: 460 }}>
+      {variant === 'page' && (
+        <div className="auth-mark">
+          <Wordmark size={26} />
+        </div>
+      )}
+      <h2 className="auth-title">
+        <Title text={TITLES[mode]} />
+      </h2>
+      {formEl}
     </PBox>
   );
 

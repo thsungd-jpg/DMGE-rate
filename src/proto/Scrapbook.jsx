@@ -57,8 +57,8 @@ const place = (g, p, e) => {
   const ux = 0.5 + (Math.min(1 - hx, Math.max(hx, follow(p))) - 0.5) * e, uy = 0.5 + (Math.min(1 - hy, Math.max(hy, END.y)) - 0.5) * e;
   return { S, H, k: S / 1280, x: g.vw / 2 - ux * S, y: g.vh / 2 - uy * H };
 };
-// Where "Start pricing" goes. In dev, ?mock=1 signs in as a demo user so the page the orb opens onto can be seen; theme=dark keeps the night going.
-const NEXT = import.meta.env.DEV ? "/?mock=1&theme=dark" : "/?signin=1&theme=dark";
+// Where "Start pricing" goes: the calculator, as a guest, with no account asked for until they save a quote (App.jsx, GUEST MODE). theme=dark keeps the night going.
+const NEXT = "/?start=1&theme=dark";
 const SIGN_IN = "/?signin=1&theme=dark"; // the plain link for people who already have an account: no dive
 // Privacy and Terms are drafted in docs/legal for the owner's review. The footer links stay off until the owner has approved the wording and the pages exist,
 // e.g. [{ label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }].

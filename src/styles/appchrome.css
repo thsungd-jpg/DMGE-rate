@@ -22,12 +22,21 @@
 .app-rate input { width: 78px; border: none; outline: none; background: none; color: var(--ink); font: 500 16px var(--font-mono); }
 .app-tier--pro { background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 60%), var(--butter); color: var(--on-fill); border-color: transparent; }
 .app-tier--agency { background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 60%), var(--lilac); color: var(--on-fill); border-color: transparent; }
+/* a guest's Sign up (where the plan chip goes): the one filled pill in the bar */
+.app-signup { background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 60%), var(--butter); color: var(--on-fill); border-color: transparent; font-weight: 800; white-space: nowrap; gap: .3em; }
+@media (max-width: 440px) { .app-signup-free { display: none; } } /* on a phone the bar is full: "Sign up" (the dialog says it is free) */
+.app-signup:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .app-theme { padding: 0 2px; }
 .app-theme .lq-dock-toggle { width: 44px; height: 44px; }
 
 @media (max-width: 520px) {
   .app-rate span { display: none; }
   .app-tier { padding: 0 11px; }
+}
+/* the smallest phones (320 px): the DMGE mark alone, so the rate, the plan chip (or Sign up) and the theme toggle all fit; its name stays in aria-label */
+@media (max-width: 359px) {
+  .app-brand:not(.app-brand--own) { padding: 8px 10px; }
+  .app-brand:not(.app-brand--own) > span > span { display: none; }
 }
 
 

@@ -23,3 +23,13 @@
 
 .auth-back { position: fixed; top: 18px; left: clamp(16px, 4vw, 40px); z-index: 5; min-height: 44px; padding: 0 18px; border: 0; border-radius: 18px; font: 800 15px var(--font-body); color: #2B2140; background: #FFFBF4; box-shadow: 0 3px 0 rgba(43, 33, 64, .25), 0 12px 16px -10px rgba(0, 0, 0, .5); cursor: pointer; }
 .auth-back:focus-visible { outline: 3px solid #FFE98A; outline-offset: 3px; }
+
+/* "bare": the same form inside a dialog that brings its own surface and title (the guest's "Keep this quote") */
+.auth-bare .lq-lbl { font: 800 12px/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+.auth-bare .lq-input { min-height: 52px; border-radius: 18px; font-size: 16px; }
+.auth-bare .auth-go { min-height: 54px; font-size: 17px; }
+.auth-bare .auth-link { font-weight: 800; }
+
+/* the guest's account dialog (src/app/GuestAccount.jsx): a sign-up form reads better narrower than the app's other dialogs */
+.guest-account .lq-overlay > [role="dialog"] { max-width: min(480px, calc(100vw - 16px)) !important; }
+.guest-account .guest-account-lede { margin: -8px 0 22px; }

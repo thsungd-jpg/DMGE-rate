@@ -11,8 +11,8 @@ import "../styles/appchrome.css";
 
 const TIER_ICON = { free: IconTierFree, pro: IconTierPro, agency: IconTierAgency };
 
-/** Fixed top bar: brand, editable base rate (calculator only), plan chip, day/night toggle. */
-export function AppTopBar({ tab, userTier, setTab, brand, baseRate, baseRateHasCents, onBaseRateChange }) {
+/** Fixed top bar: brand, editable base rate (calculator only), plan chip (or, for a guest, Sign up), day/night toggle. */
+export function AppTopBar({ tab, userTier, setTab, brand, baseRate, baseRateHasCents, onBaseRateChange, onSignUp }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const inputRef = useRef(null);
@@ -57,9 +57,14 @@ export function AppTopBar({ tab, userTier, setTab, brand, baseRate, baseRateHasC
             </button>
           )
         )}
-        <button type="button" className={`app-tier app-tier--${userTier}`} onClick={() => setTab("pricing")} title="Plans">
-          <TierIcon size={15} /> {tier.name}
-        </button>
+        {onSignUp ? (
+          // a guest (no account yet): the place to make one, where the plan chip will be
+          <button type="button" className="app-tier app-signup" onClick={onSignUp} aria-label="Sign up free">Sign up<span className="app-signup-free" aria-hidden="true">free</span></button>
+        ) : (
+          <button type="button" className={`app-tier app-tier--${userTier}`} onClick={() => setTab("pricing")} title="Plans">
+            <TierIcon size={15} /> {tier.name}
+          </button>
+        )}
         <div className="app-theme"><ThemeToggle /></div>
       </div>
     </header>

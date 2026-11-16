@@ -355,6 +355,9 @@ textarea.qw-field { min-height: 96px; resize: vertical; }
 .qw-top > :is(.qw-icon, .qw-paperbtn) { transition: transform .45s var(--ease-out), opacity .3s, visibility 0s; }
 :root[data-dock="hidden"] .qw-top > :is(.qw-icon, .qw-paperbtn):not(:hover):not(:focus-visible) { transform: translateY(-16px); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .45s var(--ease-out), opacity .3s, visibility 0s .45s; }
 @media (prefers-reduced-motion: reduce) { .qw-top > :is(.qw-icon, .qw-paperbtn), :root[data-dock="hidden"] .qw-top > :is(.qw-icon, .qw-paperbtn) { transition-duration: .01s !important; transition-delay: 0s !important; } }
+/* a guest has no dock at all (App.jsx, GUEST MODE): the bar, its scrim and the page's bottom room drop to the edge, and the top buttons stay */
+:root[data-dock="none"] :is(.qw, .qw-bar, .qw-scrim, .wp) { --qw-dock: 28px; }
+.qw-guestnote { margin-top: 12px; }
 
 /* ───────────── phones ───────────── */
 @media (max-width: 700px) {
