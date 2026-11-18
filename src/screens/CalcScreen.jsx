@@ -134,7 +134,7 @@ export default function CalcScreen({ ctx }) {
               </Field>
               <div className="calc-qty">
                 <Field label={`Quantity · ${unitLabel}`} hint="How many units are you quoting?">
-                  <PStepper value={Number(form.units) || 0} onChange={set("units")} min={0.1} step={1} />
+                  <PStepper label="Quantity" value={Number(form.units) || 0} onChange={set("units")} min={0.1} step={1} />
                 </Field>
               </div>
               <Field label="Complexity" hint="Simple projects get lower rates; masterpieces command premium pricing.">

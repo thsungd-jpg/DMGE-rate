@@ -74,7 +74,7 @@ export default function ProfileScreen({ ctx }) {
                 <PInput id="prof-name" autoComplete="name" value={profile.name ?? ""} placeholder="Alex Rivera" onChange={(v) => update({ name: v })} />
               </Field>
               <Group id="prof-rate-label" label="Default hourly rate" hint="The base rate the calculator starts from when you open the app.">
-                <PStepper value={profile.defaultBaseRate} onChange={(v) => update({ defaultBaseRate: v })} />
+                <PStepper label="Default hourly rate" value={profile.defaultBaseRate} onChange={(v) => update({ defaultBaseRate: v })} />
               </Group>
             </div>
           </SettingsCard>

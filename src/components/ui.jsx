@@ -146,7 +146,8 @@ export function PInput({ value, onChange, placeholder, style = {}, type = "text"
   );
 }
 
-export function PStepper({ value, onChange, min = 0, step = 1, suffix = "" }) {
+// label names the number for screen readers (the spinbutton, its input while typing, and the two buttons); the visible label sits outside, in the page
+export function PStepper({ value, onChange, min = 0, step = 1, suffix = "", label }) {
   const [editing, setEditing] = useState(false);
   const inputRef = useRef(null);
 
@@ -154,13 +155,14 @@ export function PStepper({ value, onChange, min = 0, step = 1, suffix = "" }) {
 
   return (
     <div className="lq-stepper">
-      <PBtn small className="lq-stepper-btn" color="var(--pink)" aria-label="Decrease" onClick={() => onChange(Math.max(min, value - step))}>
+      <PBtn small className="lq-stepper-btn" color="var(--pink)" aria-label={label ? `Decrease ${label.toLowerCase()}` : "Decrease"} onClick={() => onChange(Math.max(min, value - step))}>
         −
       </PBtn>
       <div
         className="lq-stepper-value"
         onClick={() => setEditing(true)}
         role="spinbutton"
+        aria-label={label}
         aria-valuenow={Number(value) || 0}
         aria-valuemin={min}
         tabIndex={editing ? -1 : 0}
@@ -170,6 +172,7 @@ export function PStepper({ value, onChange, min = 0, step = 1, suffix = "" }) {
           <input
             ref={inputRef}
             type="number"
+            aria-label={label}
             value={value}
             onChange={e => onChange(e.target.value === "" ? "" : Number(e.target.value))}
             onBlur={() => setEditing(false)}
@@ -179,7 +182,7 @@ export function PStepper({ value, onChange, min = 0, step = 1, suffix = "" }) {
           <>{value}{suffix}</>
         )}
       </div>
-      <PBtn small className="lq-stepper-btn" color="var(--butter)" aria-label="Increase" onClick={() => onChange(value + step)}>
+      <PBtn small className="lq-stepper-btn" color="var(--butter)" aria-label={label ? `Increase ${label.toLowerCase()}` : "Increase"} onClick={() => onChange(value + step)}>
         +
       </PBtn>
     </div>

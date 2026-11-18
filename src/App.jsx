@@ -349,6 +349,8 @@ function nextInvoiceFor(profile) {
 // ─────────────────────────────────────────────
 const PENDING_KEY = "dmge-pending-quote";
 const GUEST_TABS = new Set(["calc", "tutorial"]); // what a guest can open; anything else opens the account dialog
+// What each page is called in the browser's tab, ahead of the product's name ("Jobs · DMGE"), so every page says what it is (WCAG 2.4.2)
+const PAGE_TITLES = { calc: "Quote", history: "Jobs", templates: "Templates", clients: "Clients", analytics: "Insights", tutorial: "Tutorial", invoice_editor: "Invoice", pricing: "Plans", profile: "Profile" };
 const tabStore = {
   get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* storage off: this page still holds it */ } },
@@ -485,8 +487,7 @@ export default function App() {
     [whiteLabel, profile.branding, theme]
   );
   useEffect(() => { applyBrand(document.documentElement, brand); return () => applyBrand(document.documentElement, null); }, [brand]);
-  const defaultTitle = useRef(typeof document !== "undefined" ? document.title : "");
-  useEffect(() => { document.title = brandName || defaultTitle.current; return () => { document.title = defaultTitle.current; }; }, [brandName]);
+  const defaultTitle = useRef(typeof document !== "undefined" ? document.title : ""); // the landing's title, from index.html (the page title effect is below)
 
   // Base Rate Editing State
   const [isEditingBase, setIsEditingBase] = useState(false);
@@ -538,6 +539,12 @@ export default function App() {
     document.documentElement.dataset.dock = "none";
     return () => { delete document.documentElement.dataset.dock; };
   }, [isGuest]);
+  // The browser's tab names the page, then the product or an Agency's own brand ("Jobs · DMGE", "Quote · Acme Studio"). The landing keeps index.html's title.
+  const pageName = authLoading ? null : recoveredMode ? "New password" : authOpen && !currentUser ? "Sign in" : !currentUser && !guest ? null : PAGE_TITLES[tab];
+  useEffect(() => {
+    document.title = pageName ? `${pageName} · ${brandName || "DMGE"}` : brandName || defaultTitle.current;
+    return () => { document.title = defaultTitle.current; };
+  }, [pageName, brandName]);
   // Arriving through the landing's orb (see the script in index.html): once there is something to show, the glow opens like an iris onto it. The iris is a
   // main-thread animation and its clock starts when the class lands, so wait until the background liquid has drawn its first frame (or 1.5 s), and then two
   // more frames, so the heavy first layout and paint are over before it starts instead of eating it. Without the arrival class this does nothing.
@@ -1415,7 +1422,8 @@ return (
         onBaseRateChange={(n) => { setOwnRate(Math.round((n / (rate.sizeMult || 1)) * 10000) / 10000); setForm((f) => ({ ...f, rateMode: "mine", deal: undefined })); setPrice(null); }}
       />
 
-      <div className="app-wrapper" style={{
+      {/* the page itself: the one main landmark, between the top bar (header) and the dock (nav) */}
+      <main className="app-wrapper" style={{
         height: "100vh",
         overflowY: "auto",
         overflowX: "hidden",
@@ -1449,7 +1457,7 @@ return (
 
           {tab === "profile" && <ProfileScreen ctx={ctx} />}
         </div>
-      </div>
+      </main>
 
       {/* a guest has no dock: their pages are the quote and the tutorial (the Quote page's own Tutorial button), and the top bar's Sign up */}
       {!isGuest && (

@@ -20,6 +20,7 @@
 .app-rate b { font: 400 22px/1 var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
 .app-rate--edit { cursor: text; }
 .app-rate input { width: 78px; border: none; outline: none; background: none; color: var(--ink); font: 500 16px var(--font-mono); }
+.app-rate--edit:focus-within { outline: 3px solid var(--blue-deep); outline-offset: 2px; } /* the input has no ring of its own: the pill around it shows the focus, like the bar's buttons */
 .app-tier--pro { background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 60%), var(--butter); color: var(--on-fill); border-color: transparent; }
 .app-tier--agency { background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 60%), var(--lilac); color: var(--on-fill); border-color: transparent; }
 /* a guest's Sign up (where the plan chip goes): the one filled pill in the bar */
@@ -33,14 +34,21 @@
   .app-rate span { display: none; }
   .app-tier { padding: 0 11px; }
 }
-/* the smallest phones (320 px): the DMGE mark alone, so the rate, the plan chip (or Sign up) and the theme toggle all fit; its name stays in aria-label */
-@media (max-width: 359px) {
+/* Phones: the bar holds the brand, the rate, the plan chip (or Sign up) and the theme toggle on one line down to 320 px, whatever the plan and the rate
+   (a four-figure rate, "Agency"), so nothing runs off the screen (WCAG 1.4.10; the app's html and body clip whatever would). The plan chip drops its
+   icon; below 390 px the DMGE mark stands alone (its name stays in aria-label); an Agency's own brand gives way first (below). */
+@media (max-width: 440px) {
+  .app-tier:not(.app-signup) svg { display: none; }
+  .app-brand--own:has(.app-brand-logo) .app-brand-name { display: none; } /* their logo carries the brand on a phone */
+  .app-brand--own { padding: 8px 12px; }
+}
+@media (max-width: 389px) {
   .app-brand:not(.app-brand--own) { padding: 8px 10px; }
   .app-brand:not(.app-brand--own) > span > span { display: none; }
 }
 
 
 /* white-label brand in the top bar: their logo (kept to the bar's height) and name */
-.app-brand--own { display: inline-flex; align-items: center; gap: 10px; max-width: min(46vw, 320px); }
-.app-brand-logo { display: block; height: 28px; width: auto; max-width: 96px; object-fit: contain; border-radius: 6px; }
+.app-brand--own { display: inline-flex; align-items: center; gap: 10px; max-width: min(46vw, 320px); min-width: 0; overflow: hidden; } /* it shrinks before the controls do */
+.app-brand-logo { display: block; height: 28px; width: auto; max-width: 96px; min-width: 0; flex-shrink: 1; object-fit: contain; border-radius: 6px; }
 .app-brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 16px/1 var(--font-body); letter-spacing: .01em; color: var(--ink); }

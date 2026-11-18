@@ -30,6 +30,11 @@
 .auth-bare .auth-go { min-height: 54px; font-size: 17px; }
 .auth-bare .auth-link { font-weight: 800; }
 
+/* every home of the form: the labels are real <label>s now (block, like the div they replaced), and a field that is missing or wrong says so under itself */
+.auth-lbl { display: block; }
+.auth-field-err { margin: 8px 0 0; font: 700 13px/1.4 var(--font-body); color: var(--danger); }
+:is(.auth-card, .auth-bare) .lq-input[aria-invalid="true"] { border-color: var(--danger); }
+
 /* the guest's account dialog (src/app/GuestAccount.jsx): a sign-up form reads better narrower than the app's other dialogs */
 .guest-account .lq-overlay > [role="dialog"] { max-width: min(480px, calc(100vw - 16px)) !important; }
 .guest-account .guest-account-lede { margin: -8px 0 22px; }

@@ -376,6 +376,9 @@ export default function Scrapbook() {
 
   return (
     <div className="sb-root" ref={root} onPointerDown={splat}>
+      {/* The first stop for the keyboard and for screen readers: the story's "Start pricing" is only on screen (and only reachable) at its end, so this one
+          is first in line. It is out of sight until it has focus, then sits top left, the Sign in pill's twin. It goes straight to the calculator: no dive. */}
+      <a className="sb-skip" href={NEXT}>Start pricing</a>
       <div className="sb-stage" aria-hidden="true">
         <div className="sb-world">
           <img className="sb-sky" src={sky} alt="" />
@@ -402,7 +405,9 @@ export default function Scrapbook() {
           </section>
           <a className="sb-signin" href={SIGN_IN}>Sign in</a>
           <p className="sb-hint">Scroll to start</p>
-          <p className="sb-message" aria-label={plain(SAYINGS[saying].join(" "))}>
+          <p className="sb-message">
+            {/* read as one sentence (the words on screen are separate pieces, hidden from screen readers); a name on a plain <p> is not read by all of them */}
+            <span className="sb-sr">{plain(SAYINGS[saying].join(" "))}</span>
             {SAYINGS[saying].map((line, li) => (
               <span key={li} className="sb-ln">
                 {wordsOf(line).flatMap((w, i) => [i ? " " : null, <span key={i} className="sb-word" aria-hidden="true">{w.accent ? <em>{w.text}</em> : w.text}</span>])}
