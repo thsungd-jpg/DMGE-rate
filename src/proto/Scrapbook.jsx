@@ -280,8 +280,11 @@ export default function Scrapbook() {
     // ---- after the story: the plans and the footer scroll up over the galaxy, which keeps turning and dims behind them, taking the call to action and the
     // counter down with it (the dim sits above them and below the plans) ----
     const after = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".sb-plans", start: "top bottom", end: "top 30%", scrub: true } })
-      .to(".sb-afterdim", { opacity: 0.82 }, 0)
-      .to([".sb-cta", ".sb-hud"], { autoAlpha: 0, duration: 0.6 }, 0); // gone, not just dimmed: a faint second button behind the plans would read as a ghost
+      .to(".sb-afterdim", { opacity: 0.82, duration: 0.83 }, 0)
+      // gone, not just dimmed (a faint second button behind the plans would read as a ghost), and gone within the first fifth, before the plans' heading
+      // comes up (it sits 14-16vh into the section): on a phone the call to action is at the foot of the screen, right where the heading enters
+      .to([".sb-cta", ".sb-hud"], { autoAlpha: 0, duration: 0.2 }, 0)
+      .set({}, {}, 1); // the length is the whole range, so the durations above are fractions of it
       // (the story's own timeline also sets the call to action's autoAlpha, but only inside the track; this one only acts below it, so they never meet)
 
     // ---- leaving: the dive clip opens out to fill the screen and the camera falls into the blob until its light is the whole picture; then the next page opens

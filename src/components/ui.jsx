@@ -120,10 +120,6 @@ export function PModal({ isOpen, onClose, title, children }) {
   );
 }
 
-export function PLbl({ children, accent, style = {} }) {
-  return <div className="lq-lbl" style={{ color: accent ? textOn(accent) : "var(--ink-2)", ...style }}>{children}</div>;
-}
-
 export function PInput({ value, onChange, placeholder, style = {}, type = "text", min, step, ...rest }) {
   return (
     <input

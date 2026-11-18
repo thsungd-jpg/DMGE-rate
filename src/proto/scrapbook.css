@@ -70,6 +70,10 @@ html.lenis, html.lenis body { height: auto; }
 .sb-reduced .sb-hero, .sb-reduced .sb-hint, .sb-reduced .sb-message, .sb-reduced .sb-note, .sb-reduced .sb-crafts, .sb-reduced .sb-cta, .sb-reduced .sb-hud { position: relative; inset: auto; left: auto; transform: none; opacity: 1; visibility: visible; }
 .sb-reduced .sb-hero { min-height: 100vh; }
 .sb-reduced .sb-word { opacity: 1; }
+/* The pieces the scroll fills in one after another (the quote's rows, its three prices and the lines under them, the craft tags) start hidden here, like
+   the saying's words: GSAP only sets the starting state on the first piece of each staggered group, so on a first pass the later ones showed at full
+   strength, then blinked out and faded back in when their turn came. The still version shows them all. */
+.sb-root:not(.sb-reduced) :is(.sb-note-row, .sb-note-tier, .sb-note-keep, .sb-note-fine, .sb-tag) { opacity: 0; }
 .sb-reduced .sb-piece { animation: none; }
 @media (prefers-reduced-motion: reduce) { .sb-piece, .sb-btn, .sb-jelly-wrap, .sb-hint, .sb-sub { animation: none !important; transition: none !important; } }
 
