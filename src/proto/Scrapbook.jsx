@@ -101,6 +101,10 @@ const wordsOf = (saying) => {
     return word;
   });
 };
+// Data saver is on, or the connection is very slow (2G): the frames (tens of MB in all) would cost more than they give there, so the landing shows its
+// still version, as it does for reduced motion
+const saveData = () => { const c = navigator.connection; return !!c && (c.saveData === true || /2g$/.test(c.effectiveType || "")); };
+
 const LAST_KEY = "dmge-saying"; // the saying shown last time, so a new visit starts on a different one
 const pick = (not) => {
   let i;
@@ -119,12 +123,13 @@ export default function Scrapbook() {
   const film = useRef(null);    // <canvas>: the blob bursting into the galaxy, then the galaxy loop
   const dive = useRef(null);    // <canvas>: the dive into the blob (empty until "Start pricing" is pressed)
   const wordsTl = useRef(null); // the timeline that fades the saying's words in and out; rebuilt whenever the saying changes
-  const departRef = useRef(null); // the dive into the orb, started by the call to action (null in reduced motion, where the link just navigates)
+  const departRef = useRef(null); // the dive into the orb, started by the call to action (null in the still version, where the link just navigates)
   const [pct, setPct] = useState(0);
   const [chapter, setChapter] = useState("Open");
   const [saying, setSaying] = useState(firstSaying);
   const sayingNow = useRef(saying); sayingNow.current = saying; // the scroll handler reads this, so it never goes stale
-  const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  // the still version, a composed poster: for reduced motion, and for data saver or a very slow connection (saveData above)
+  const still = typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || saveData());
 
   useEffect(() => {
     const el = root.current, jc = jelly.current, fc = film.current, dc = dive.current;
@@ -140,8 +145,8 @@ export default function Scrapbook() {
     };
     const portrait = () => window.innerWidth < window.innerHeight * 0.9; // a screen taller than wide (a phone held upright)
     const jellySeq = frameSequence(jc, jellyUrls, { width: JELLY_FRAME, height: JELLY_FRAME, loopFrom: 0 }); // a seamless loop: it can turn either way for ever
-    if (reduced) {
-      // calm version: the jelly holds a single pose, nothing is scrubbed, and the film is never fetched
+    if (still) {
+      // the still version: the jelly holds a single pose (a dozen frames are fetched), nothing is scrubbed, and the film and the dive are never fetched
       el.classList.add("sb-reduced");
       placeJelly(); jellySeq.show(24);
       document.fonts?.ready.then(placeJelly); // the headline's size is only final once its font is in
@@ -183,7 +188,14 @@ export default function Scrapbook() {
     };
     gsap.ticker.add(tick); gsap.ticker.lagSmoothing(0);
     jellySeq.show(0);
-    jellySeq.preload().then(() => filmSeq.preload(0, CLIP_FRAMES)).then(() => diveSeq.preload()).then(() => filmSeq.preload(CLIP_FRAMES)); // the first view loads first, then the dive (so the button can always play it), the loop last
+    // The frames are fetched as the visitor comes to them, not all at once on arrival (the three sets come to about 28 MB): the jelly first, as it is on
+    // screen; the burst once they start to scroll; the dive (so the button can always play it) and then the galaxy loop once they reach the example quote.
+    // Someone who reads the headline and leaves has fetched the jelly alone. A frame wanted before its set is in is fetched there and then (show() in
+    // framePlayer.js), so a jump far down the page, or a reload there, still paints.
+    let started, nearQuote; // resolved by the scroll timeline below
+    const onStart = new Promise((go) => { started = go; }), onQuote = new Promise((go) => { nearQuote = go; });
+    jellySeq.preload().then(() => onStart).then(() => filmSeq.preload(0, CLIP_FRAMES))
+      .then(() => onQuote).then(() => diveSeq.preload()).then(() => filmSeq.preload(CLIP_FRAMES));
 
     // ---- opening (plays on load): the headline rises. (The jelly and the hint fade in with CSS animations; see scrapbook.css.) ----
     const open = gsap.timeline({ delay: 0.3 });
@@ -198,7 +210,8 @@ export default function Scrapbook() {
         onUpdate: (self) => {
           const pos = self.progress * LEN;
           atTop = self.progress < 0.003; // the counter still says 000%
-          if (!atTop) el.classList.add("sb-scrolled");
+          if (!atTop) { el.classList.add("sb-scrolled"); started(); }
+          if (pos > TEXT_END - 0.06) nearQuote(); // the saying is ending and the example quote is next (the film first shows behind it)
           if (pos > MSG.at + 0.02) read = true;
           else if (read && pos < 0.1) { read = false; setSaying(pick(sayingNow.current)); } // back at the top: the next visit to the message shows another saying
           if (pos > JELLY_LEN + 0.04) jellySeq.release(); // far from a sequence: let go of its decoded frames
@@ -332,14 +345,14 @@ export default function Scrapbook() {
       jellySeq.destroy(); filmSeq.destroy(); diveSeq.destroy(); fade?.kill(); wordsTl.current = null;
       gsap.ticker.remove(tick); lenis.destroy(); tl.scrollTrigger?.kill(); tl.kill(); after.scrollTrigger?.kill(); after.kill(); open.revert(); // revert, not kill: under StrictMode the effect runs twice, and a killed from() would leave the headline stranded below its line
     };
-  }, [reduced]);
+  }, [still]);
 
   // The pair of lines: the words of the first line appear one by one, a beat passes, then the second line does the same; both rest on screen together,
   // and dissolve into the black the film fades in from. The reading time is shared out by word count, so a short pair lingers and a long one moves on,
   // and the film always starts when the pair ends. A new pair is only swapped in while you are at the top, where none of it is on screen.
   useEffect(() => {
     const words = wordsTl.current;
-    if (!words) return; // reduced motion: all the words just sit there
+    if (!words) return; // the still version: all the words just sit there
     words.clear();
     const lines = [...root.current.querySelectorAll(".sb-ln")].map((ln) => [...ln.querySelectorAll(".sb-word")]), all = lines.flat();
     const lastStart = MSG.span - MSG.hold - MSG.out - MSG.fade; // when the last word starts to appear
@@ -380,7 +393,7 @@ export default function Scrapbook() {
       </div>
 
       <main className="sb-main">
-        <div className="sb-track" style={reduced ? undefined : { height: TRACK_VH + "vh" }}>
+        <div className="sb-track" style={still ? undefined : { height: TRACK_VH + "vh" }}>
           <section className="sb-hero">
             <h1 className="sb-h1" aria-label="Know what your work is worth.">
               <span className="sb-line"><span>Know what your <em>work</em> is worth.</span></span>
@@ -414,7 +427,7 @@ export default function Scrapbook() {
             </div>
             <p className="sb-note-fine">An example, worked out with DMGE's own starter rates.</p>
           </section>
-          {/* the crafts and the call to action: separate moments over the film; in the still version (reduced motion) they share one picture of the galaxy */}
+          {/* the crafts and the call to action: separate moments over the film; in the still version (reduced motion, data saver) they share one picture of the galaxy */}
           <div className="sb-finale">
             <section className="sb-crafts" aria-labelledby="sb-crafts-h">
               <h2 className="sb-crafts-h" id="sb-crafts-h">{CRAFTS.roles} roles. {CRAFTS.fields} fields. <em>Yours</em> is here.</h2>

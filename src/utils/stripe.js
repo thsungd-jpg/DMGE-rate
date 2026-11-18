@@ -1,4 +1,7 @@
-import { loadStripe } from '@stripe/stripe-js';
+// The "pure" entry: Stripe.js is fetched only when getStripe() is first called. The plain entry injects Stripe's script into every page as soon as this
+// module is imported, which is every page of the app, the landing included. Checkout and the billing portal are Stripe-hosted pages reached by redirect
+// (below), so nothing needs the script up front.
+import { loadStripe } from '@stripe/stripe-js/pure';
 import { supabase } from './supabaseClient';
 
 let stripePromise;
