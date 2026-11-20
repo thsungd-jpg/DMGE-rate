@@ -19,8 +19,10 @@ const MIN_FAIR = 50;
 export default function PriceStation({ ctx, onRestart, goTo }) {
   const { baseRate, category, clients, selectedClientId, form, guest, handleSave, materialsCost, model, price, profile, rate, role, saved, selectedTier, setNewTemplateForm, setSelectedTier, setShowSaveTemplateModal } = ctx;
   const takeTax = Math.min(60, Math.max(0, Number(profile?.rateFinder?.taxRate ?? 25)));
-  const licensing = hasLicensing(category, role.name), term = form.usageTerm || "1 year";
+  const licensing = hasLicensing(category, role.name), term = form.usageTerm === null ? null : form.usageTerm || "1 year"; // null: clicked off on the Rights step
   const noun = unitNoun(model), percent = modelKind(model) === "percent" && !!form.deal;
+  // how the work may be used, for the summary: only what was picked (a choice clicked off on its step is left out, not shown as a default)
+  const use = [form.usage, licensing && term, licensing && form.exclusive && "exclusive"].filter(Boolean).join(" · ");
   const tier = TIERS.find((t) => t.key === selectedTier);
 
   if (!price) return <p className="qw-small qw-in">Working out your price…</p>;
@@ -92,9 +94,9 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
               <li className="qw-tone-mint">{countOf(form.units, noun)}</li>
               <li className="qw-tone-butter">{rateText(baseRate)} {String(model.unit).replace("per hour", "per hr")}</li>
             </>}
-        <li className="qw-tone-butter">{form.complexity}</li>
-        <li className="qw-tone-blue">{form.clientType}</li>
-        <li className="qw-tone-mint">{form.usage}{licensing ? ` · ${term}` : ""}{licensing && form.exclusive ? " · exclusive" : ""}</li>
+        {form.complexity && <li className="qw-tone-butter">{form.complexity}</li>}
+        {form.clientType && <li className="qw-tone-blue">{form.clientType}</li>}
+        {use && <li className="qw-tone-mint">{use}</li>}
         {form.rush && <li className="qw-tone-pink">Rush</li>}
         {form.buffer > 0 && <li className="qw-tone-lilac">Buffer +{form.buffer}%</li>}
         {materialsCost > 0 && <li className="qw-tone-pink">Supplies {money(materialsCost)}</li>}

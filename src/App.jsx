@@ -949,12 +949,13 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     setForm({
       ...j, // Spread everything to preserve ID and invoice metadata
       units: j.units || 1,
-      complexity: j.complexity || "Standard",
-      usage: j.usage || "Personal",
+      // null = clicked off on the Quote page ("doesn't apply"): it stays off; a job saved before a field existed gets the default (both price at x1)
+      complexity: j.complexity === null ? null : j.complexity || "Standard",
+      usage: j.usage === null ? null : j.usage || "Personal",
       rush: j.rush || false,
       revisions: j.revisions || 1,
       platformFee: j.platformFee || 0,
-      clientType: j.clientType || "Individual",
+      clientType: j.clientType === null ? null : j.clientType || "Individual",
       travelExpense: j.travelExpense || 0,
       notes: j.notes || "",
       rateMode: j.deal ? undefined : "mine" // a saved quote keeps the rate it was saved with; a deal is worked out again from its own figures

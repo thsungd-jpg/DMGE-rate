@@ -19,12 +19,13 @@ export function buildInvoiceItems(job) {
   const licensed = !!job.usageTerm && uf > 1;
   const license = licensed ? Math.round(main * (1 - 1 / uf) * 100) / 100 : 0;
   const creative = Math.round((main - license) * 100) / 100;
-  const detail = [job.complexity || "Standard", job.usage || "Personal"].join(", ");
+  // only what the quote picked: a choice clicked off on the Quote page (null, "doesn't apply") is not named, rather than shown as the default
+  const detail = [job.complexity, job.usage].filter(Boolean).join(", ");
 
   items.push({
     id: "primary",
     desc: `${job.role} - ${job.category}`,
-    note: `${job.model}${job.size ? ` · ${job.size}` : ""} (${detail})`,
+    note: `${job.model}${job.size ? ` · ${job.size}` : ""}${detail ? ` (${detail})` : ""}`,
     qty,
     rate: Math.round((creative / qty) * 100) / 100,
     amount: creative,
@@ -34,7 +35,7 @@ export function buildInvoiceItems(job) {
     items.push({
       id: "license",
       desc: "Usage licence",
-      note: `${job.usage}, ${job.usageTerm}${job.exclusive ? ", exclusive" : ""}`,
+      note: [job.usage, job.usageTerm, job.exclusive && "exclusive"].filter(Boolean).join(", "),
       qty: 1,
       rate: license,
       amount: license,

@@ -43,6 +43,11 @@ export const EXPERIENCE = {
   "Top of field": "A name clients seek out and will wait for. A typical rate times 1.8.",
 };
 
+// A picked choice can be clicked again to clear it, for when it does not apply to this job. What the description line says then: the choice is counted as x1, and
+// it is left off the price summary and the invoice. (Experience has its own wording: with none picked the typical rate is used exactly as listed.)
+export const NOT_SET = { name: "Doesn't apply", text: "Left out of the price." };
+export const NOT_SET_EXPERIENCE = { name: "Doesn't apply", text: "The typical rate is used exactly as listed." };
+
 export const RATE_WAY = {
   typical: "Begins at the usual starting rate for this way of charging, adjusted for your experience.",
   goal: "Begins at the hourly rate you need to reach your take-home goal, times the hours one unit takes you.",

@@ -48,8 +48,9 @@ export default function ExtrasStation({ form, set, patch, materialSummary, mater
             <>
               <span className="qw-paper-lab" id="qw-rush-l">Expedited delivery</span>
               <div className="qw-paper-row" role="group" aria-labelledby="qw-rush-l">
+                {/* each "no" answer (Standard, None) stays picked when clicked; a second click on any other choice goes back to it */}
                 <Chip className="qw-mini" tone="pink" on={!form.rush} onClick={() => patch({ rush: false })}>Standard</Chip>
-                <Chip className="qw-mini" tone="pink" on={!!form.rush} onClick={() => patch({ rush: true })}>Rush +30%</Chip>
+                <Chip className="qw-mini" tone="pink" on={!!form.rush} onClick={() => patch({ rush: !form.rush })}>Rush +30%</Chip>
               </div>
             </>
           )}
@@ -57,7 +58,7 @@ export default function ExtrasStation({ form, set, patch, materialSummary, mater
             <>
               <span className="qw-paper-lab" id="qw-buf-l">Contingency</span>
               <div className="qw-paper-row" role="group" aria-labelledby="qw-buf-l">
-                {[0, 10, 15, 25].map((n) => <Chip key={n} className="qw-mini" tone="lilac" on={(form.buffer || 0) === n} onClick={() => patch({ buffer: n })}>{n ? `+${n}%` : "None"}</Chip>)}
+                {[0, 10, 15, 25].map((n) => <Chip key={n} className="qw-mini" tone="lilac" on={(form.buffer || 0) === n} onClick={() => patch({ buffer: (form.buffer || 0) === n ? 0 : n })}>{n ? `+${n}%` : "None"}</Chip>)}
               </div>
               <span className="qw-paper-small">Most projects need 10 to 25% for surprises, scope creep and slow payers.</span>
             </>
@@ -67,7 +68,7 @@ export default function ExtrasStation({ form, set, patch, materialSummary, mater
               <span className="qw-paper-lab" id="qw-fee-l">Common fees</span>
               <div className="qw-paper-row" role="group" aria-labelledby="qw-fee-l">
                 {[{ v: 0, l: "None" }, { v: 2.9, l: "Stripe 2.9%" }, { v: 3.5, l: "PayPal 3.5%" }].map((o) => (
-                  <Chip key={o.v} className="qw-mini" tone="mint" on={(Number(form.platformFee) || 0) === o.v} onClick={() => patch({ platformFee: o.v })}>{o.l}</Chip>
+                  <Chip key={o.v} className="qw-mini" tone="mint" on={(Number(form.platformFee) || 0) === o.v} onClick={() => patch({ platformFee: (Number(form.platformFee) || 0) === o.v ? 0 : o.v })}>{o.l}</Chip>
                 ))}
               </div>
               <label className="qw-paper-lab" htmlFor="qw-fee" style={{ marginTop: 14 }}>Fee (%)</label>

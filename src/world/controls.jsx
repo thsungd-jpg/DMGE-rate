@@ -5,6 +5,10 @@ import { IconCheck } from "../icons";
 // screen readers and touch work as they always did; the look is only paint.
 
 /** A choice. `on` is the selected one; `tone` is the colour it is filled with when selected. */
+/**
+ * A choice: a toggle button (aria-pressed). Where a choice can be left out (complexity, client type, usage, licence term, experience, rush, buffer, fees), its
+ * caller's onClick clears it on a second click; choices a price cannot be worked out without (the craft, how you charge, the way the rate is found) stay picked.
+ */
 export function Chip({ on = false, tone = "butter", icon, sub, children, className = "", ...rest }) {
   return (
     <button type="button" className={`qw-chip qw-tone-${tone} ${className}`} aria-pressed={on} {...rest}>

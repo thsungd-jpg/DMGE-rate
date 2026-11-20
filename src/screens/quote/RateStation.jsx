@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Chip, Desc, Go, Group, Money, Row, Stepper, useDescribe } from "../../world/controls";
-import { EXPERIENCE, RATE_NAME, RATE_WAY } from "./describe";
+import { EXPERIENCE, NOT_SET_EXPERIENCE, RATE_NAME, RATE_WAY } from "./describe";
 import { anchorFor } from "../../data/wageAnchors";
 import { calcBaseRate, RATE_FINDER_DEFAULTS } from "../../utils/baseRate";
 import { baseSize, EXPERIENCE_DEFAULT, experienceMods, finderInputs, freelanceEquivalent, goalHourly, hourlyEquivalent, modelKind, RATE_MODES, ratesByMode, sizesOf, unitNoun } from "../../utils/rateModels";
@@ -38,6 +38,8 @@ export default function RateStation({ ctx, patch, goTo }) {
   const perHour = /^per hour$/i.test(model.unit);   // an hour is an hour: nothing to ask
   const fast = rate.hours > 0 && rate.hours < 0.25; // a unit that takes minutes (a word, an image): ask how many you get through in an hour instead
   const anchor = anchorFor(category, role.name);
+  // the career stage: Established until one is picked; a second click clears it (null), and the typical rate is then used as listed (x1, as rateFor reads it)
+  const exp = form.experience === null ? null : form.experience || EXPERIENCE_DEFAULT;
 
   const sub = (m) => {
     const r = by[m];
@@ -74,8 +76,8 @@ export default function RateStation({ ctx, patch, goTo }) {
       {rate.mode === "typical" && (
         <div className="qw-in">
           <Group label="Where are you in your career?" hint="A typical rate assumes a few years of paid work.">
-            <Row>{Object.entries(experienceMods).map(([k, v]) => <Chip key={k} tone="butter" on={(form.experience || EXPERIENCE_DEFAULT) === k} sub={v === 1 ? "typical" : `×${v}`} onClick={() => patch({ experience: k })} {...peekX({ name: k, text: EXPERIENCE[k] })}>{k}</Chip>)}</Row>
-            <Desc d={dx} selected={{ name: form.experience || EXPERIENCE_DEFAULT, text: EXPERIENCE[form.experience || EXPERIENCE_DEFAULT] }} tone="butter" />
+            <Row>{Object.entries(experienceMods).map(([k, v]) => <Chip key={k} tone="butter" on={exp === k} sub={v === 1 ? "typical" : `×${v}`} onClick={() => patch({ experience: exp === k ? null : k })} {...peekX({ name: k, text: EXPERIENCE[k] })}>{k}</Chip>)}</Row>
+            <Desc d={dx} selected={exp ? { name: exp, text: EXPERIENCE[exp] } : NOT_SET_EXPERIENCE} tone="butter" />
           </Group>
         </div>
       )}

@@ -1,6 +1,6 @@
 import React from "react";
 import { Chip, Desc, Group, Row, useDescribe } from "../../world/controls";
-import { CLIENT, EXCLUSIVITY, TERM, USAGE } from "./describe";
+import { CLIENT, EXCLUSIVITY, NOT_SET, TERM, USAGE } from "./describe";
 import { PSelect } from "../../components/ui";
 import { clientMods, hasLicensing, usageRightsMods, usageTermMods } from "../../utils/pricing";
 
@@ -12,8 +12,8 @@ export function WhoStation({ ctx }) {
   return (
     <>
       <div className="qw-in"><Group label="Client type">
-        <Row>{Object.entries(clientMods).map(([k, v]) => <Chip key={k} tone="blue" on={form.clientType === k} sub={`×${v}`} onClick={() => set("clientType")(k)} {...peek({ name: k, text: CLIENT[k] })}>{k}</Chip>)}</Row>
-        <Desc d={d} selected={{ name: form.clientType, text: CLIENT[form.clientType] }} tone="blue" />
+        <Row>{Object.entries(clientMods).map(([k, v]) => <Chip key={k} tone="blue" on={form.clientType === k} sub={`×${v}`} onClick={() => set("clientType")(form.clientType === k ? null : k)} {...peek({ name: k, text: CLIENT[k] })}>{k}</Chip>)}</Row>
+        <Desc d={d} selected={form.clientType ? { name: form.clientType, text: CLIENT[form.clientType] } : NOT_SET} tone="blue" />
       </Group></div>
       <div className="qw-in"><Group label="Quote for" hint="A saved client brings their own rate multiplier and preferences.">
         <PSelect
@@ -35,25 +35,28 @@ export function WhoStation({ ctx }) {
 
 export function RightsStation({ ctx, patch }) {
   const { category, form, role, set } = ctx;
-  const licensing = hasLicensing(category, role.name), term = form.usageTerm || "1 year";
+  // a quote with no term picked yet shows (and prices) "1 year"; one whose term was clicked off (null) has none
+  const licensing = hasLicensing(category, role.name), term = form.usageTerm === null ? null : form.usageTerm || "1 year";
   const [du, peekU] = useDescribe(), [dt, peekT] = useDescribe(), [de, peekE] = useDescribe();
   const exName = form.exclusive ? "Exclusive" : "Not exclusive";
+  // A second click clears a choice (null: x1, left off the summary and the invoice). "Not exclusive" is already the "no" answer, so clicking "Exclusive" off
+  // returns to it, and it stays picked when clicked itself.
   return (
     <>
       <div className="qw-in"><Group label="Usage rights">
-        <Row>{Object.entries(usageRightsMods).map(([k, v]) => <Chip key={k} tone="mint" on={form.usage === k} sub={`×${v}`} onClick={() => set("usage")(k)} {...peekU({ name: k, text: USAGE[k] })}>{k}</Chip>)}</Row>
-        <Desc d={du} selected={{ name: form.usage, text: USAGE[form.usage] }} tone="mint" />
+        <Row>{Object.entries(usageRightsMods).map(([k, v]) => <Chip key={k} tone="mint" on={form.usage === k} sub={`×${v}`} onClick={() => set("usage")(form.usage === k ? null : k)} {...peekU({ name: k, text: USAGE[k] })}>{k}</Chip>)}</Row>
+        <Desc d={du} selected={form.usage ? { name: form.usage, text: USAGE[form.usage] } : NOT_SET} tone="mint" />
       </Group></div>
       {licensing && (
         <>
           <div className="qw-in"><Group label="Licence term">
-            <Row>{Object.keys(usageTermMods).map((k) => <Chip key={k} tone="lilac" on={term === k} onClick={() => patch({ usageTerm: k })} {...peekT({ name: k, text: TERM[k] })}>{k}</Chip>)}</Row>
-            <Desc d={dt} selected={{ name: term, text: TERM[term] }} tone="lilac" />
+            <Row>{Object.keys(usageTermMods).map((k) => <Chip key={k} tone="lilac" on={term === k} onClick={() => patch({ usageTerm: term === k ? null : k })} {...peekT({ name: k, text: TERM[k] })}>{k}</Chip>)}</Row>
+            <Desc d={dt} selected={term ? { name: term, text: TERM[term] } : NOT_SET} tone="lilac" />
           </Group></div>
           <div className="qw-in"><Group label="Category exclusivity">
             <Row>
               <Chip tone="pink" on={!form.exclusive} onClick={() => patch({ exclusive: false })} {...peekE({ name: "Not exclusive", text: EXCLUSIVITY["Not exclusive"] })}>Not exclusive</Chip>
-              <Chip tone="pink" on={!!form.exclusive} onClick={() => patch({ exclusive: true })} {...peekE({ name: "Exclusive", text: EXCLUSIVITY.Exclusive })}>Exclusive</Chip>
+              <Chip tone="pink" on={!!form.exclusive} onClick={() => patch({ exclusive: !form.exclusive })} {...peekE({ name: "Exclusive", text: EXCLUSIVITY.Exclusive })}>Exclusive</Chip>
             </Row>
             <Desc d={de} selected={{ name: exName, text: EXCLUSIVITY[exName] }} tone="pink" />
           </Group></div>

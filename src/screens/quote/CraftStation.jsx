@@ -108,7 +108,8 @@ export default function CraftStation({ ctx }) {
               <Row className="qw-row--cats">
                 {Object.keys(ALL_DATA).map((c) => {
                   const Ico = getCategoryIcon(c);
-                  return <Chip key={c} tone="lilac" on={c === category} icon={<Ico size={20} />} onClick={() => pick(c, 0)}>{prettyCategory(c)}</Chip>;
+                  // the field picked now stays as it is (a craft is needed to price anything): clicking it again used to jump to its first role
+                  return <Chip key={c} tone="lilac" on={c === category} icon={<Ico size={20} />} onClick={() => c !== category && pick(c, 0)}>{prettyCategory(c)}</Chip>;
                 })}
               </Row>
             </Group>

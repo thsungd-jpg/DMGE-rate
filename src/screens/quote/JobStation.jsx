@@ -3,7 +3,7 @@ import { Chip, Desc, Group, Money, Row, Stepper, useDescribe } from "../../world
 import { complexityMods } from "../../utils/pricing";
 import { askQuantity, groupModels, modelKind, sizesOf, sizeMultFor, unitNoun } from "../../utils/rateModels";
 import { money, qtyStep } from "./common";
-import { COMPLEXITY, describeModel, describeSize } from "./describe";
+import { COMPLEXITY, describeModel, describeSize, NOT_SET } from "./describe";
 
 // Step 2: the job itself. How you charge (grouped by time, by deliverable, share of a deal), how many of that unit, and how demanding it is.
 export default function JobStation({ ctx, patch }) {
@@ -63,8 +63,9 @@ export default function JobStation({ ctx, patch }) {
 
       <div className="qw-in">
         <Group label="Complexity">
-          <Row>{Object.entries(complexityMods).map(([k, v]) => <Chip key={k} tone="butter" on={form.complexity === k} sub={`×${v}`} onClick={() => set("complexity")(k)} {...peekC({ name: k, text: COMPLEXITY[k] })}>{k}</Chip>)}</Row>
-          <Desc d={dc} selected={{ name: form.complexity, text: COMPLEXITY[form.complexity] }} tone="butter" />
+          {/* a second click clears it (null: x1, left off the summary and the invoice) */}
+          <Row>{Object.entries(complexityMods).map(([k, v]) => <Chip key={k} tone="butter" on={form.complexity === k} sub={`×${v}`} onClick={() => set("complexity")(form.complexity === k ? null : k)} {...peekC({ name: k, text: COMPLEXITY[k] })}>{k}</Chip>)}</Row>
+          <Desc d={dc} selected={form.complexity ? { name: form.complexity, text: COMPLEXITY[form.complexity] } : NOT_SET} tone="butter" />
         </Group>
       </div>
     </>
