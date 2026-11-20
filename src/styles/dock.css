@@ -87,14 +87,25 @@
 @media (max-width: 640px) {
   .lq-dock-has-icons .lq-dock-item { padding: 0; width: 44px; justify-content: center; }
 }
+/* "More": centred above the dock without a transform, so its rise-in animation cannot jump it sideways when it ends */
 .lq-dock-sheet {
-  position: fixed; z-index: 49; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  position: fixed; z-index: 49; left: 0; right: 0; margin-inline: auto; width: max-content; bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   min-width: 220px; padding: 8px; display: grid; gap: 2px;
   background: var(--chrome); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-  border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--sh-3); animation: lqPop .35s var(--ease-out);
+  border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--sh-3);
+  transform-origin: bottom center; animation: lqSheetIn .3s var(--ease-out);
 }
+@keyframes lqSheetIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 .lq-dock-sheet button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 16px; border: none; border-radius: 16px; background: none; color: var(--ink); font: 600 15px var(--font-body); text-align: left; cursor: pointer; }
 .lq-dock-sheet button:hover { background: var(--butter-soft); }
+/* the page you are on, in the dock's own colours */
+.lq-dock-sheet button[aria-current="page"], .lq-dock-sheet button[aria-current="page"]:hover {
+  color: var(--on-fill); font-weight: 800;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%), linear-gradient(120deg, var(--pink), var(--blue) 55%, var(--mint));
+}
+/* a place your plan does not open yet (Insights): the plan that does, in that plan's colour */
+.lq-dock-sheet-tag { margin-left: auto; padding: 3px 9px; border-radius: 999px; font: 700 11px/1.2 var(--font-body); letter-spacing: 0.03em; color: var(--on-fill); background: var(--lilac); }
+.lq-dock-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* auto-hide: the dock slides off the bottom; a small handle stays so it can always be found (touch, keyboard) */
 .lq-dock-wrap .lq-dock { transition: transform .45s var(--ease-out), opacity .3s; }
@@ -106,3 +117,32 @@
 .lq-dock-wrap[data-hidden="true"] .lq-dock-handle { visibility: visible; opacity: 1; transition: opacity .3s .25s; }
 .lq-dock-handle:focus-visible { outline: 3px solid var(--blue-deep); outline-offset: -3px; border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { .lq-dock-wrap .lq-dock, .lq-dock-wrap[data-hidden="true"] .lq-dock, .lq-dock-handle { transition-duration: .01s !important; transition-delay: 0s !important; } }
+
+/* ───────────── below 768 px: a tab bar that stays put (AppChrome.jsx) ─────────────
+   Five places, each named under its icon, on the bottom edge; it never tucks away. The liquid indicator still slides between them.
+   66 px tall plus the phone's home-indicator area; the Quote page's step bar sits on it (--qw-dock in src/world/world.css). */
+.lq-dock--tabbar { bottom: 0; padding: 0; }
+.lq-dock--tabbar .lq-dock-inner {
+  width: 100%; max-width: none; overflow: visible;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
+  padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+  border: 0; border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+  box-shadow: 0 -12px 28px -18px rgba(5, 3, 13, 0.55);
+  animation: none;
+}
+/* by day the bar is near-solid cream (by night --chrome already is), so the names read over whatever scrolls under it */
+:root:not([data-theme="dark"]) .lq-dock--tabbar .lq-dock-inner { background: rgba(255, 251, 244, 0.95); }
+.lq-dock--tabbar .lq-dock-ind { top: 6px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); border-radius: 16px; }
+.lq-dock--tabbar .lq-dock-item {
+  flex-direction: column; justify-content: center; gap: 4px;
+  width: 100%; max-width: 104px; justify-self: center; /* on a small tablet the cells are wide; the lit pill keeps a phone's size */
+  min-width: 0; min-height: 54px; padding: 5px 2px 4px; border-radius: 16px;
+  font-size: clamp(10.5px, 3.1vw, 12px); letter-spacing: 0.01em; line-height: 1.15;
+}
+.lq-dock--tabbar .lq-dock-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+.lq-dock--tabbar .lq-dock-item .lq-dock-badge { top: 2px; right: auto; left: calc(50% + 6px); }
+.lq-dock--tabbar .lq-dock-item:focus-visible { outline-offset: -3px; border-radius: 16px; }
+/* More while its sheet is open (and More is not already where you are) */
+.lq-dock-item[aria-expanded="true"]:not([aria-current="page"]) { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+/* "More" opens above its own tab, at the right */
+.lq-dock-sheet--tabbar { left: auto; right: max(10px, env(safe-area-inset-right, 0px)); margin: 0; min-width: 236px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform-origin: bottom right; }

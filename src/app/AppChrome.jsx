@@ -74,22 +74,42 @@ export function AppTopBar({ tab, userTier, setTab, brand, baseRate, baseRateHasC
 /** Focus that came from the keyboard (or a screen reader), not from a mouse click: a click leaves the button focused in Chrome, and that must not hold the dock open. */
 const keyboardFocus = (el) => { try { return el.matches(":focus-visible"); } catch { return true; } };
 
-/** Floating dock + "More" sheet. */
+/** Below 768 px the navigation is a tab bar on the bottom edge (the floating dock with its seven names needs about 720 px, and spilled off narrower screens). */
+const TAB_BAR = "(max-width: 767px)";
+function useTabBar() {
+  const [on, setOn] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(TAB_BAR).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(TAB_BAR);
+    if (!mq) return undefined;
+    const sync = () => setOn(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
+  return on;
+}
+const SHEET_ID = "app-more";
+
+/** The app's navigation: a tab bar that stays put on phones, a floating dock that tucks itself away on wider screens, and the "More" sheet. */
 export function AppDock({ tab, setTab, canViewInsights, onLockedInsights, jobCount, onSignOut }) {
+  const tabBar = useTabBar();
   const [sheet, setSheet] = useState(false);
   const sheetRef = useRef(null);
 
-  // Auto-hide: the dock slides away after a moment and comes back when the pointer touches the bottom edge, when it is tabbed to, or from the handle (touch and
-  // keyboard). It shows for a few seconds on every page change, so people learn where it went. The Quote step bar follows it via <html data-dock>.
+  // Wider screens: the dock slides away after a moment and comes back when the pointer touches the bottom edge, when it is tabbed to, or from the handle (touch
+  // and keyboard). It shows for a few seconds on every page change, so people learn where it went. The phone tab bar never hides: names and places stay put.
+  // The Quote step bar follows either via <html data-dock> (shown, hidden or tabbar).
   const [shown, setShown] = useState(true);
-  const wrapRef = useRef(null), timer = useRef(0), hover = useRef(false), focused = useRef(false), sheetOpen = useRef(false);
+  const wrapRef = useRef(null), timer = useRef(0), hover = useRef(false), focused = useRef(false), sheetOpen = useRef(false), barRef = useRef(tabBar);
   sheetOpen.current = sheet;
+  barRef.current = tabBar;
   const hideSoon = (ms) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => { if (!hover.current && !focused.current && !sheetOpen.current) setShown(false); }, ms);
+    if (barRef.current) return;
+    timer.current = setTimeout(() => { if (!barRef.current && !hover.current && !focused.current && !sheetOpen.current) setShown(false); }, ms);
   };
   const reveal = (ms) => { clearTimeout(timer.current); setShown(true); if (ms) hideSoon(ms); };
-  useEffect(() => { reveal(2600); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { reveal(2600); }, [tab, tabBar]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const onMove = (e) => {
       if (e.pointerType === "touch") return;
@@ -103,61 +123,81 @@ export function AppDock({ tab, setTab, canViewInsights, onLockedInsights, jobCou
     return () => { window.removeEventListener("pointermove", onMove); document.removeEventListener("pointerdown", onDown); clearTimeout(timer.current); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    document.documentElement.dataset.dock = shown ? "shown" : "hidden";
+    document.documentElement.dataset.dock = tabBar ? "tabbar" : shown ? "shown" : "hidden";
     return () => { delete document.documentElement.dataset.dock; };
-  }, [shown]);
+  }, [shown, tabBar]);
   useEffect(() => { if (!sheet) hideSoon(1600); }, [sheet]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // close the sheet on outside click / Esc / navigation
-  useEffect(() => { setSheet(false); }, [tab]);
+  // close the sheet on outside click / Esc (focus goes back to More) / navigation / switching between the bar and the dock
+  useEffect(() => { setSheet(false); }, [tab, tabBar]);
   useEffect(() => {
     if (!sheet) return undefined;
     const onDown = (e) => { if (sheetRef.current && !sheetRef.current.contains(e.target) && !e.target.closest(".lq-dock")) setSheet(false); };
-    const onKey = (e) => { if (e.key === "Escape") setSheet(false); };
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      const inside = sheetRef.current?.contains(document.activeElement);
+      setSheet(false);
+      if (inside) wrapRef.current?.querySelector(`[aria-controls="${SHEET_ID}"]`)?.focus();
+    };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
   }, [sheet]);
 
-  const items = [
-    { id: "calc", label: "Calc", icon: <IconCalc size={20} /> },
-    { id: "history", label: "Jobs", icon: <IconJobs size={20} />, badge: jobCount || "" },
-    { id: "templates", label: "Templates", icon: <IconTemplates size={20} /> },
-    { id: "clients", label: "Clients", icon: <IconClients size={20} /> },
-    { id: "analytics", label: "Insights", icon: canViewInsights ? <IconInsights size={20} /> : <IconLock size={20} /> },
-    { id: "profile", label: "Profile", icon: <IconProfile size={20} /> },
-    { id: "more", label: "More", icon: <IconMore size={20} /> },
-  ];
-  const active = ["tutorial", "pricing"].includes(tab) ? "more" : tab === "invoice_editor" ? "history" : tab;
+  const quote = { id: "calc", label: "Quote", icon: <IconCalc size={20} /> };
+  const jobs = { id: "history", label: "Jobs", icon: <IconJobs size={20} />, badge: jobCount || "" };
+  const templates = { id: "templates", label: "Templates", icon: <IconTemplates size={20} /> };
+  const clients = { id: "clients", label: "Clients", icon: <IconClients size={20} /> };
+  const insights = { id: "analytics", label: "Insights", icon: canViewInsights ? <IconInsights size={20} /> : <IconLock size={20} /> };
+  const profile = { id: "profile", label: "Profile", icon: <IconProfile size={20} /> };
+  const more = { id: "more", label: "More", icon: <IconMore size={20} />, expanded: sheet, controls: SHEET_ID };
+  // five places fit a phone with their names; Insights and Profile join the sheet there
+  const items = tabBar ? [quote, jobs, templates, clients, more] : [quote, jobs, templates, clients, insights, profile, more];
+  const inSheet = tabBar ? ["analytics", "profile", "tutorial", "pricing"] : ["tutorial", "pricing"];
+  const active = inSheet.includes(tab) ? "more" : tab === "invoice_editor" ? "history" : tab;
 
   const select = (id) => {
     if (id === "more") { setSheet((s) => !s); return; }
-    if (id === "analytics" && !canViewInsights) { onLockedInsights(); return; }
+    if (id === "analytics" && !canViewInsights) { setSheet(false); onLockedInsights(); return; }
     setTab(id);
   };
+  const sheetItems = [
+    ...(tabBar ? [
+      { id: "analytics", label: "Insights", icon: canViewInsights ? <IconInsights size={19} /> : <IconLock size={19} />, tag: canViewInsights ? null : "Agency" },
+      { id: "profile", label: "Profile", icon: <IconProfile size={19} /> },
+    ] : []),
+    { id: "tutorial", label: "Tutorial", icon: <IconBook size={19} /> },
+    { id: "pricing", label: "Plans & billing", icon: <IconTag size={19} /> },
+  ];
 
   return (
     <>
-      {sheet && (
-        <div className="lq-dock-sheet" ref={sheetRef} role="menu">
-          <button type="button" role="menuitem" onClick={() => setTab("tutorial")}><IconBook size={19} /> Tutorial</button>
-          <button type="button" role="menuitem" onClick={() => setTab("pricing")}><IconTag size={19} /> Plans &amp; billing</button>
-          <button type="button" role="menuitem" onClick={onSignOut}><IconLogout size={19} /> Sign out</button>
-        </div>
-      )}
       <div
-        className="lq-dock-wrap" ref={wrapRef} data-hidden={!shown}
+        className="lq-dock-wrap" ref={wrapRef} data-hidden={!tabBar && !shown}
         onPointerEnter={(e) => { if (e.pointerType !== "touch") { hover.current = true; reveal(); } }}
         onPointerLeave={(e) => { if (e.pointerType !== "touch") { hover.current = false; hideSoon(900); } }}
         onFocus={(e) => { if (keyboardFocus(e.target)) { focused.current = true; reveal(); } }}
         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) { focused.current = false; hideSoon(900); } }}
       >
-        <FloatingDock position="bottom" items={items} activeId={active} onSelect={select} ariaLabel="App navigation" />
-        <button
-          type="button" className="lq-dock-handle" aria-label="Show navigation" aria-expanded={shown}
-          onClick={(e) => { reveal(4500); if (e.detail === 0) requestAnimationFrame(() => wrapRef.current?.querySelector('[aria-current="page"]')?.focus()); }}
-        ><i /></button>
+        <FloatingDock position="bottom" items={items} activeId={active} onSelect={select} ariaLabel="App navigation" className={tabBar ? "lq-dock--tabbar" : ""} />
+        {!tabBar && (
+          <button
+            type="button" className="lq-dock-handle" aria-label="Show navigation" aria-expanded={shown}
+            onClick={(e) => { reveal(4500); if (e.detail === 0) requestAnimationFrame(() => wrapRef.current?.querySelector('[aria-current="page"]')?.focus()); }}
+          ><i /></button>
+        )}
       </div>
+      {/* after the dock in the page, so Tab goes from More into it; a disclosure (More says whether it is open), not a menu that would need arrow keys */}
+      {sheet && (
+        <div className={`lq-dock-sheet${tabBar ? " lq-dock-sheet--tabbar" : ""}`} ref={sheetRef} id={SHEET_ID} role="group" aria-label="More">
+          {sheetItems.map((s) => (
+            <button key={s.id} type="button" aria-current={tab === s.id ? "page" : undefined} onClick={() => select(s.id)}>
+              {s.icon} <span>{s.label}</span>{s.tag && <span className="lq-dock-sheet-tag">{s.tag}<span className="lq-dock-sr"> plan</span></span>}
+            </button>
+          ))}
+          <button type="button" onClick={onSignOut}><IconLogout size={19} /> <span>Sign out</span></button>
+        </div>
+      )}
     </>
   );
 }

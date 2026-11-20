@@ -5,7 +5,8 @@ import "../styles/dock.css";
  * Floating pill menu with a "liquid" active indicator: the edge it moves toward travels fast and the
  * trailing edge lags, so the pill stretches like a droplet as it slides between items.
  *
- * items: [{ id, label, short?, badge? }]   short = compact label shown on narrow screens
+ * items: [{ id, label, short?, badge?, expanded?, controls? }]   short = compact label shown on narrow screens; expanded/controls = an item that opens
+ * something (the app's "More" sheet), so it says whether that is open
  * onSelect(id, event) fires on click; the clicked button's rect is available via event.currentTarget.
  */
 export default function FloatingDock({ items, activeId, onSelect, position = "bottom", leading = null, trailing = null, ariaLabel = "Main navigation", className = "" }) {
@@ -64,6 +65,8 @@ export default function FloatingDock({ items, activeId, onSelect, position = "bo
             ref={(el) => { itemRefs.current[it.id] = el; }}
             className="lq-dock-item"
             aria-current={it.id === activeId ? "page" : undefined}
+            aria-expanded={it.expanded}
+            aria-controls={it.expanded ? it.controls : undefined}
             onClick={(e) => onSelect?.(it.id, e)}
           >
             {it.icon && <span className="lq-dock-icon" aria-hidden="true">{it.icon}</span>}

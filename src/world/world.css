@@ -357,6 +357,8 @@ textarea.qw-field { min-height: 96px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) { .qw-top > :is(.qw-icon, .qw-paperbtn), :root[data-dock="hidden"] .qw-top > :is(.qw-icon, .qw-paperbtn) { transition-duration: .01s !important; transition-delay: 0s !important; } }
 /* a guest has no dock at all (App.jsx, GUEST MODE): the bar, its scrim and the page's bottom room drop to the edge, and the top buttons stay */
 :root[data-dock="none"] :is(.qw, .qw-bar, .qw-scrim, .wp) { --qw-dock: 28px; }
+/* below 768 px the navigation is a tab bar that stays on the bottom edge (66 px, src/styles/dock.css): the step bar sits 12 px above it, and the top buttons stay */
+:root[data-dock="tabbar"] :is(.qw, .qw-bar, .qw-scrim, .wp) { --qw-dock: 78px; }
 .qw-guestnote { margin-top: 12px; }
 /* a control you tab to scrolls up clear of the step bar and its scrim, not just into the window (WCAG 2.4.11): the page keeps the scrim's own height free at the
    bottom, calc(var(--qw-dock) + 86px), and + 150px on phones (below). The scrim is the area the bar's fade covers, and the bar sits inside it. */
