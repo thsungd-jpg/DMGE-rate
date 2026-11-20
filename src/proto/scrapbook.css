@@ -75,7 +75,7 @@ html.lenis, html.lenis body { height: auto; }
    strength, then blinked out and faded back in when their turn came. The still version shows them all. */
 .sb-root:not(.sb-reduced) :is(.sb-note-row, .sb-note-tier, .sb-note-keep, .sb-note-fine, .sb-tag) { opacity: 0; }
 .sb-reduced .sb-piece { animation: none; }
-@media (prefers-reduced-motion: reduce) { .sb-piece, .sb-btn, .sb-jelly-wrap, .sb-hint, .sb-sub { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sb-piece, .sb-btn, .sb-start, .sb-signin, .sb-jelly-wrap, .sb-hint, .sb-sub { animation: none !important; transition: none !important; } }
 
 /* the reveal: a 16:9 box fitted to the screen with a soft vignette, above the black dim. It fades in from black when the text is gone and its frames
    are scrubbed by the scroll: the blob bursts into the galaxy, then the galaxy loop turns (the burst ends on the loop's first picture). The call to
@@ -101,13 +101,22 @@ html.lenis, html.lenis body { height: auto; }
 .sb-bloom { position: fixed; inset: 0; z-index: 8; pointer-events: none; opacity: 0; --s: 170vmax; --ox: 52%; --oy: 47%;
   background: radial-gradient(circle at var(--ox) var(--oy), #FDFDF0 0, #FDFCE8 calc(var(--s) * .08), #FDF6E1 calc(var(--s) * .14), #FEEBD9 calc(var(--s) * .21), #FDDDD8 calc(var(--s) * .28), #FCD4DC calc(var(--s) * .35), #F9D0E0 calc(var(--s) * .45), #EBD2F0 calc(var(--s) * .74), rgba(235, 210, 240, 0) var(--s)); }
 
-.sb-signin { position: fixed; top: 18px; right: clamp(16px, 4vw, 40px); z-index: 20; min-height: 44px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 18px; font: 800 15px "Titan One", "DM Sans", system-ui, sans-serif; letter-spacing: .02em; color: #2B2140; background: #FFFBF4; text-decoration: none; box-shadow: 0 3px 0 rgba(43, 33, 64, .3), 0 12px 16px -10px rgba(0, 0, 0, .6); }
-.sb-signin:hover { transform: translateY(-2px) rotate(-1deg); }
+/* The top right, over every screen of the story (Scrapbook.jsx): "Start pricing", butter with the story button's gold lip, beside "Sign in" in cream. Same
+   height, same type, a tight pair; the headline starts under them (18px from the top, 44px tall) at every width. On the smallest phones they slim down to fit. */
+.sb-top { position: fixed; top: 18px; right: clamp(16px, 4vw, 40px); z-index: 20; display: flex; gap: 8px; }
+.sb-start, .sb-signin, .sb-diveskip { min-height: 44px; display: inline-flex; align-items: center; padding: 0 20px; border: 0; border-radius: 18px; font: 800 15px "Titan One", "DM Sans", system-ui, sans-serif;
+  letter-spacing: .02em; white-space: nowrap; color: #2B2140; background: #FFFBF4; text-decoration: none; box-shadow: 0 3px 0 rgba(43, 33, 64, .3), 0 12px 16px -10px rgba(0, 0, 0, .6);
+  transition: translate .15s, rotate .15s; }
+.sb-start { background: #FFE98A; box-shadow: 0 3px 0 #D9B74A, 0 12px 16px -10px rgba(0, 0, 0, .6); }
+/* individual transform properties, so a lift on hover adds to any transform GSAP has set inline (the dive moves Skip in with y) */
+.sb-start:hover, .sb-signin:hover, .sb-diveskip:hover { translate: 0 -2px; rotate: -1deg; }
+.sb-start:focus-visible, .sb-diveskip:focus-visible { outline: 3px solid #FFFBF4; outline-offset: 3px; }
 .sb-signin:focus-visible { outline: 3px solid #FFE98A; outline-offset: 3px; }
-/* "Start pricing" for the keyboard and screen readers (first in line, see Scrapbook.jsx): above the top edge until it has focus, then the Sign in pill's
-   butter twin in the top left */
-.sb-skip { position: fixed; top: 18px; left: clamp(16px, 4vw, 40px); z-index: 21; min-height: 44px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 18px; font: 800 15px "Titan One", "DM Sans", system-ui, sans-serif; letter-spacing: .02em; color: #2B2140; background: #FFE98A; text-decoration: none; box-shadow: 0 3px 0 rgba(43, 33, 64, .3), 0 12px 16px -10px rgba(0, 0, 0, .6); transform: translateY(calc(-100% - 40px)); }
-.sb-skip:focus { transform: none; outline: 3px solid #FFFBF4; outline-offset: 3px; }
+@media (max-width: 360px) { .sb-start, .sb-signin { padding: 0 15px; } }
+/* The dive's Skip: it comes up bottom right as the dive starts (the full dive the first time, a 1.5 s one after), stays over the light as it fills the screen, and
+   takes the focus, so Enter or Space skips too. Hidden, and out of the tab order, the rest of the time. */
+.sb-diveskip { position: fixed; right: clamp(16px, 4vw, 40px); bottom: calc(clamp(18px, 4vh, 36px) + env(safe-area-inset-bottom, 0px)); z-index: 22; padding: 0 22px; cursor: pointer;
+  opacity: 0; visibility: hidden; }
 .sb-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* a screen taller than wide: the film fills it (Scrapbook.jsx sizes it), so no soft edges; the words sit at the foot on a dark wash; the button never wraps */
@@ -118,7 +127,7 @@ html.lenis, html.lenis body { height: auto; }
   .sb-cta h2 { font-size: clamp(30px, 9.4vw, 44px); margin-bottom: 18px; }
   .sb-btn { padding: 16px 30px; }
 }
-.sb-reduced .sb-hero { padding-top: 96px; } /* clear of the Sign in button */
+.sb-reduced .sb-hero { padding-top: 96px; } /* clear of the Start pricing and Sign in pair */
 
 /* ── the example quote: a taped paper note in the left column; every figure comes from landingFacts.js (the app's own engine and starter rates). It is laid out
    with flexbox, not a transform, because the scroll timeline moves it with y. ── */

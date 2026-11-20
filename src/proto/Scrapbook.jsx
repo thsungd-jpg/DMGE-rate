@@ -35,9 +35,13 @@ const IDLE_FPS = 24;     // at the very top the jelly turns backwards by itself 
 const CLIP_FRAMES = 120; // the first frames of the film are the burst (24 fps, scrubbed); the rest is the galaxy loop (12 fps), which starts on the picture the burst ends on
 const LOOP_FPS = 12;     // the loop's frame rate: at the very bottom of the page it plays by itself at this rate (10 s a turn)
 const ORB = { x: 0.64, y: 0.488 }; // where the glowing orb sits in the film frame (measured: it stays within 1% of this through the whole loop)
-// The dive: pressing "Start pricing" plays the dive clip over the whole screen, at the speed it was made at (24 fps, 5 s), and the next page opens from its last light.
+// The dive: the story's own "Start pricing" at its end (and "Start free" under the plans) plays the dive clip over the whole screen, the first time at the speed it was
+// made at (24 fps, 5 s), and the next page opens from its last light. The "Start pricing" at the top is the shortcut: no dive.
 const END = { x: 0.513, y: 0.47 }; // where that light is centred in the clip's last frame, as a fraction of the picture (measured)
 const DIVE_FPS = 24;
+// A visitor sees the whole dive once. After that (this browser remembers it) the same clip plays in about 1.5 s, and a Skip button is there every time.
+const DIVE_SEEN = "dmge-dive-seen";
+const SHORT_SECS = 1.5;
 const OPEN_SECS = 0.9;   // at the start the picture opens out from the film's 16:9 box until it fills the screen
 const BLOOM_SECS = 0.45; // at the end the clip's last light is crossfaded into the glow the next page opens from (the gradient in index.html)
 // Where the blob's core is across the clip: [how far through the clip, how far across the picture] (measured). When the picture has to be cropped to fill a
@@ -124,6 +128,8 @@ export default function Scrapbook() {
   const dive = useRef(null);    // <canvas>: the dive into the blob (empty until "Start pricing" is pressed)
   const wordsTl = useRef(null); // the timeline that fades the saying's words in and out; rebuilt whenever the saying changes
   const departRef = useRef(null); // the dive into the orb, started by the call to action (null in the still version, where the link just navigates)
+  const skipRef = useRef(null);   // during the dive: ends it now and opens the next page
+  const skipBtn = useRef(null);   // the dive's Skip button
   const [pct, setPct] = useState(0);
   const [chapter, setChapter] = useState("Open");
   const [saying, setSaying] = useState(firstSaying);
@@ -301,16 +307,23 @@ export default function Scrapbook() {
       e.preventDefault();
       if (busy) return; // a second press while diving must not navigate early
       busy = true;
-      const href = e.currentTarget.href, bloom = el.querySelector(".sb-bloom"), go = () => window.location.assign(href);
+      const href = e.currentTarget.href, bloom = el.querySelector(".sb-bloom");
+      let went = false;
+      const go = () => { if (!went) { went = true; window.location.assign(href); } };
+      // Skip: to the clip's last light at once (the next page opens from it), or straight on while the clip is still on its way
+      skipRef.current = () => { if (leaving) leaving.progress(1); else go(); };
       lenis.stop(); document.documentElement.style.overflow = "hidden"; document.documentElement.style.touchAction = "none"; // nothing scrolls while we dive
       lead = gsap.timeline().to(".sb-cta", { autoAlpha: 0, y: -14, duration: 0.35, ease: "power2.in" }, 0).to(".sb-hud", { opacity: 0, duration: 0.3 }, 0)
-        .to([".sb-plans", ".sb-foot", ".sb-afterdim"], { autoAlpha: 0, duration: 0.35, ease: "power2.in" }, 0); // from the plans: they step aside so the dive is seen
+        .to([".sb-plans", ".sb-foot", ".sb-afterdim", ".sb-top"], { autoAlpha: 0, duration: 0.35, ease: "power2.in" }, 0) // from the plans: they step aside so the dive is seen
+        // Skip comes up as the button that started the dive goes, and takes the focus that button had (so Enter or Space skips; nothing is left focused unseen)
+        .fromTo(".sb-diveskip", { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.15)
+        .call(() => skipBtn.current?.focus({ preventScroll: true }), null, 0.2);
       const arrive = (x, y) => { // where the light ends, in screen pixels: the glow is centred there, and the next page opens from there
         try { sessionStorage.setItem("dmge-arrive", JSON.stringify({ x: x / window.innerWidth, y: y / window.innerHeight, t: Date.now() })); } catch { /* no memory: the next page just appears */ }
         bloom.style.setProperty("--ox", x + "px"); bloom.style.setProperty("--oy", y + "px");
       };
       whenDive(2500).then((clip) => {
-        if (gone) return;
+        if (gone || went) return; // skipped while the clip was on its way
         if (!clip) { // the frames did not arrive: the plain dive stands in (the film falls toward the orb while a glow grows out of it)
           const r = fc.getBoundingClientRect(); arrive(r.left + r.width * ORB.x, r.top + r.height * ORB.y);
           leaving = gsap.timeline({ defaults: { ease: "none" }, onComplete: go })
@@ -333,6 +346,10 @@ export default function Scrapbook() {
           .fromTo(st, { e: st.e }, { e: 1, duration: OPEN_SECS, ease: "power2.inOut", onUpdate: draw }, 0)
           .to(pic.querySelector(".sb-dive-edge"), { opacity: 0, duration: OPEN_SECS, ease: "power2.inOut" }, 0) // the soft dark rim that hides the picture's straight edges goes as it fills the screen
           .fromTo(bloom, { opacity: 0 }, { opacity: 1, duration: BLOOM_SECS, ease: "power1.in" }, secs - BLOOM_SECS); // the last light becomes the glow the next page opens from
+        // the whole dive the first time; after that the same picture, played faster, in SHORT_SECS (no memory, as in a private window: the whole dive each time)
+        let seen = false;
+        try { seen = localStorage.getItem(DIVE_SEEN) === "1"; localStorage.setItem(DIVE_SEEN, "1"); } catch { /* no memory */ }
+        if (seen) leaving.timeScale(leaving.duration() / SHORT_SECS);
       });
     };
     const hurry = (e) => { if (leaving && leaving.time() > 0.8 && !e.repeat) leaving.timeScale(4); }; // not in the first moments: a double-click on the button must not skip it
@@ -343,7 +360,7 @@ export default function Scrapbook() {
 
     return () => {
       gone = true; window.removeEventListener("pointerdown", hurry); window.removeEventListener("keydown", hurryKey);
-      window.removeEventListener("pageshow", back); departRef.current = null; lead?.kill(); leaving?.kill();
+      window.removeEventListener("pageshow", back); departRef.current = null; skipRef.current = null; lead?.kill(); leaving?.kill();
       window.removeEventListener("pointermove", move); window.removeEventListener("resize", resize);
       jellySeq.destroy(); filmSeq.destroy(); diveSeq.destroy(); fade?.kill(); wordsTl.current = null;
       gsap.ticker.remove(tick); lenis.destroy(); tl.scrollTrigger?.kill(); tl.kill(); after.scrollTrigger?.kill(); after.kill(); open.revert(); // revert, not kill: under StrictMode the effect runs twice, and a killed from() would leave the headline stranded below its line
@@ -379,9 +396,12 @@ export default function Scrapbook() {
 
   return (
     <div className="sb-root" ref={root} onPointerDown={splat}>
-      {/* The first stop for the keyboard and for screen readers: the story's "Start pricing" is only on screen (and only reachable) at its end, so this one
-          is first in line. It is out of sight until it has focus, then sits top left, the Sign in pill's twin. It goes straight to the calculator: no dive. */}
-      <a className="sb-skip" href={NEXT}>Start pricing</a>
+      {/* The way in, top right on every screen of the story: "Start pricing" (butter, and first for the keyboard and screen readers) beside "Sign in". Both go
+          straight to their page with no dive: they are the shortcut. The dive belongs to the story's own button at its end, and to "Start free" under the plans. */}
+      <header className="sb-top">
+        <a className="sb-start" href={NEXT}>Start pricing</a>
+        <a className="sb-signin" href={SIGN_IN}>Sign in</a>
+      </header>
       <div className="sb-stage" aria-hidden="true">
         <div className="sb-world">
           <img className="sb-sky" src={sky} alt="" />
@@ -406,7 +426,6 @@ export default function Scrapbook() {
             </h1>
             <p className="sb-sub">Pick your craft, get three fair prices, and send the invoice. For creative freelancers.</p>
           </section>
-          <a className="sb-signin" href={SIGN_IN}>Sign in</a>
           <p className="sb-hint">Scroll to start</p>
           <p className="sb-message">
             {/* read as one sentence (the words on screen are separate pieces, hidden from screen readers); a name on a plain <p> is not read by all of them */}
@@ -478,6 +497,8 @@ export default function Scrapbook() {
       </footer>
       <div className="sb-afterdim" aria-hidden="true" />
       <div className="sb-bloom" aria-hidden="true" />
+      {/* the dive's way out: hidden (and out of the tab order) until a dive starts; the still version has no dive */}
+      {!still && <button type="button" className="sb-diveskip" ref={skipBtn} onClick={() => skipRef.current?.()}>Skip<span className="sb-sr"> to the calculator</span></button>}
     </div>
   );
 }
