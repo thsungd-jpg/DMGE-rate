@@ -115,6 +115,7 @@ function ArtInvoice() {
 export const STEPS = [
   {
     key: "craft",
+    where: "Quote · step 1",
     tone: "pink",
     Icon: IconTalent,
     title: "Pick your craft",
@@ -124,15 +125,17 @@ export const STEPS = [
   },
   {
     key: "context",
+    where: "Quote · steps 2–6",
     tone: "blue",
     Icon: IconTag,
     title: "Set the context",
-    body: "Set your base rate, then tell us about the job: how many units, how complex it is, who the client is, where the work will be used and how many revisions are included. Each answer nudges the price up or down.",
+    body: "Tell us about the job (how much of it, and how complex), set your rate, then say who the client is, where the work will be used and any extras, such as revisions, travel or rush. Each answer nudges the price up or down.",
     tip: "Next and Back move you along, or tap a dot to jump.",
     Art: ArtContext,
   },
   {
     key: "prices",
+    where: "Quote · step 7",
     tone: "mint",
     Icon: IconMoney,
     title: "Get three prices",
@@ -142,15 +145,17 @@ export const STEPS = [
   },
   {
     key: "save",
+    where: "Quote, then Jobs",
     tone: "butter",
     Icon: IconJobs,
     title: "Save it",
-    body: "Save the quote to your job log so you can find it, edit it or reuse it later. If you quote the same kind of job often, save the setup as a template.",
-    tip: "Templates and jobs live in their own tabs.",
+    body: "Save the quote to Jobs so you can find it, edit it or reuse it later, or copy it as text for a message. If you quote the same kind of job often, save the setup as a template.",
+    tip: "Jobs and Templates each have their own tab.",
     Art: ArtSave,
   },
   {
     key: "invoice",
+    where: "Jobs",
     tone: "lilac",
     Icon: IconSend,
     title: "Send an invoice",
@@ -160,17 +165,17 @@ export const STEPS = [
   },
 ];
 
-/** What each calculator box does, in plain words. */
+/** What each box on the Quote page does, in plain words. */
 export const FIELD_NOTES = [
   { Icon: IconStar, title: "Craft and how you charge", body: "Sets your starting point. Every way of charging comes with a typical starting rate: a starting point, not a promise. All other adjustments build on the rate you settle on." },
-  { Icon: IconMoney, title: "Rate", body: "Your base rate for one unit. Start from a typical rate (adjusted for your experience), from your own goal (what you want to take home, worked out in Profile) or from a number you already use. Where it fits, a quick check shows what US employees in a similar job earn, for orientation only." },
-  { Icon: IconTech, title: "Quantity", body: "Multiplies your starting price. Charging by the hour, day or item? Enter how many. For example, $50/hr for 3 hours is $150." },
+  { Icon: IconMoney, title: "Rate", body: "Your rate for one unit of the job. Start from a typical rate (adjusted for your experience), from your hourly goal (worked out in Profile from what you want to take home) or from a number you already use. Where it fits, a quick check shows what US employees in a similar job earn, for orientation only." },
+  { Icon: IconTech, title: "Quantity", body: "Multiplies your rate. Charging by the hour, day or item? Enter how many. For example, $50 an hour for 3 hours is $150." },
   { Icon: IconHelp, title: "Complexity", body: "Adjusts the price for how hard the job is. An easy job lowers it slightly; a tough one raises it so you are paid fairly." },
   { Icon: IconTag, title: "Usage rights", body: "Charges for where the work will be shown. A quick local flyer stays cheap; a national TV ad reflects the bigger value." },
   { Icon: IconBiz, title: "Client type", body: "Adjusts the price for client size. Corporations have bigger budgets and need more management; individuals get a friendlier price." },
   { Icon: IconEdit, title: "Revisions", body: "Protects your time from scope creep. The first edits are usually free; more rounds raise the price to cover the extra hours." },
-  { Icon: IconMoney, title: "Commute cost", body: "Adds a flat fee for travel. Gas or a train ticket, it adds that exact amount to the total." },
-  { Icon: IconTemplates, title: "Materials and supplies", body: "Adds flat fees for physical items such as props, software licences or specialised tools, passed on to the client." },
+  { Icon: IconMoney, title: "Travel", body: "Adds what getting to the job costs, such as fuel or a train ticket, at exactly that amount." },
+  { Icon: IconTemplates, title: "Supplies", body: "Adds flat fees for physical items such as props, software licences or specialised tools, passed on to the client." },
   { Icon: IconPending, title: "Rush and platform fee", body: "Rush adds 30% for a fast turnaround. Platform fee adds a percentage to cover card processing fees." },
 ];
 

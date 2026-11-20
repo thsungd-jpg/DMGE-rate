@@ -11,7 +11,7 @@ import "../styles/appchrome.css";
 
 const TIER_ICON = { free: IconTierFree, pro: IconTierPro, agency: IconTierAgency };
 
-/** Fixed top bar: brand, editable base rate (calculator only), plan chip (or, for a guest, Sign up), day/night toggle. */
+/** Fixed top bar: brand, your rate (editable, Quote page only), plan chip (or, for a guest, Sign up), day/night toggle. */
 export function AppTopBar({ tab, userTier, setTab, brand, baseRate, baseRateHasCents, onBaseRateChange, onSignUp }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -30,12 +30,12 @@ export function AppTopBar({ tab, userTier, setTab, brand, baseRate, baseRateHasC
     <header className="app-topbar">
       {brand?.name || brand?.logo ? (
         // white-label (Agency): the freelancer's own logo and name replace the DMGE wordmark
-        <button type="button" className="app-brand app-brand--own" onClick={() => setTab("calc")} aria-label={`${brand.name || "Home"}, go to calculator`}>
+        <button type="button" className="app-brand app-brand--own" onClick={() => setTab("calc")} aria-label={`${brand.name || "Home"}, go to the Quote page`}>
           {brand.logo && <img className="app-brand-logo" src={brand.logo} alt="" />}
           {brand.name && <span className="app-brand-name">{brand.name}</span>}
         </button>
       ) : (
-        <button type="button" className="app-brand" onClick={() => setTab("calc")} aria-label="DMGE, go to calculator">
+        <button type="button" className="app-brand" onClick={() => setTab("calc")} aria-label="DMGE, go to the Quote page">
           <Wordmark size={19} />
         </button>
       )}
@@ -43,16 +43,16 @@ export function AppTopBar({ tab, userTier, setTab, brand, baseRate, baseRateHasC
         {tab === "calc" && (
           editing ? (
             <label className="app-rate app-rate--edit">
-              <span>Base rate $</span>
+              <span>Rate $</span>
               <input
-                ref={inputRef} type="number" inputMode="decimal" value={draft} aria-label="Base rate"
+                ref={inputRef} type="number" inputMode="decimal" value={draft} aria-label="Your rate"
                 onChange={(e) => setDraft(e.target.value)} onBlur={commit}
                 onKeyDown={(e) => { if (e.key === "Enter") commit(); if (e.key === "Escape") setEditing(false); }}
               />
             </label>
           ) : (
-            <button type="button" className="app-rate" onClick={() => { setDraft(String(baseRate)); setEditing(true); }} title="Edit base rate">
-              <span>Base rate</span>
+            <button type="button" className="app-rate" onClick={() => { setDraft(String(baseRate)); setEditing(true); }} title="Edit your rate">
+              <span>Rate</span>
               <b>${baseRate > 0 && baseRate < 1 ? +Number(baseRate).toFixed(3) : baseRateHasCents ? Number(baseRate).toFixed(2) : Math.round(baseRate)}</b>
             </button>
           )

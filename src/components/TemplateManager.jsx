@@ -5,6 +5,7 @@ import { IconArrowLeft, IconCalc, IconCheck, IconCross, IconSearch, IconTemplate
 import TemplateCard from '../screens/templates/TemplateCard';
 import TemplateEditor from '../screens/templates/TemplateEditor';
 import { scrollToTop } from '../screens/templates/format';
+import { prettyCategory } from '../screens/quote/common';
 import '../screens/templates/templates.css';
 
 export default function TemplateManager({ templates, onUseTemplate, onDeleteTemplate, onBack, onSaveTemplate }) {
@@ -81,10 +82,10 @@ export default function TemplateManager({ templates, onUseTemplate, onDeleteTemp
       className="tpl-view"
       eyebrow="Saved setups"
       title={<>Your <em>templates</em></>}
-      subtitle="Reusable quote setups. Load one into the calculator and adjust from there."
+      subtitle="Reusable quote setups. Open one on the Quote page and adjust from there."
       actions={templates.length > 0 ? (
         <PBtn color="var(--butter)" onClick={onBack}>
-          <IconCalc size={18} /> Create in calculator
+          <IconCalc size={18} /> Create on the Quote page
         </PBtn>
       ) : undefined}
     >
@@ -101,8 +102,8 @@ export default function TemplateManager({ templates, onUseTemplate, onDeleteTemp
           <EmptyState
             icon={<IconTemplates size={28} />}
             title="No templates yet"
-            body="Set up a quote in the calculator, then choose Save as template. It will live here, ready to reuse in one tap."
-            action={<PBtn color="var(--butter)" onClick={onBack}><IconCalc size={18} /> Open the calculator</PBtn>}
+            body="Set up a quote on the Quote page, then choose Save as template. It will live here, ready to reuse in one tap."
+            action={<PBtn color="var(--butter)" onClick={onBack}><IconCalc size={18} /> Open the Quote page</PBtn>}
           />
         </Card>
       ) : (
@@ -118,7 +119,7 @@ export default function TemplateManager({ templates, onUseTemplate, onDeleteTemp
                   label="Filter by category"
                   value={activeCat}
                   onChange={setFilterCat}
-                  options={categories.map(c => ({ label: c === "all" ? "All categories" : c, value: c }))}
+                  options={categories.map(c => ({ label: c === "all" ? "All categories" : prettyCategory(c), value: c }))}
                   iconType="none"
                   style={{ marginBottom: 0 }}
                 />

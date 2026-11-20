@@ -158,10 +158,10 @@ function Breakdown({ ctx, fig, minimum, licensing, term, noun, percent }) {
   }
   times(`Client · ${form.clientType}`, fig.clM, CLIENT[form.clientType]);
   times("Rush delivery", fig.rushM, "A faster turnaround costs 30% more");
-  times(`Revisions · ${form.revisions} included`, fig.revM, fig.revM < 1 ? "No revisions, so a small discount" : "Three or more rounds of revisions take extra time");
+  times(Number(form.revisions) === 0 ? "No revisions" : `Revisions · ${form.revisions} included`, fig.revM, fig.revM < 1 ? "None included, so a small discount" : "Three or more rounds of revisions take extra time");
   if (fig.materialsTotal > 0) { t += fig.materialsTotal; rows.push({ name: "Supplies", add: fig.materialsTotal, why: "What the materials cost, passed on.", total: t }); }
   if (fig.travelTotal > 0) { t += fig.travelTotal; rows.push({ name: "Travel", add: fig.travelTotal, why: "Your travel costs, added as they are.", total: t }); }
-  times("Saved client's rate", fig.clientMultiplier, "The rate multiplier set on this client");
+  times("Client's rate multiplier", fig.clientMultiplier, "Set on this client in Clients");
   times(`Buffer · ${fig.bufferPct}%`, 1 + fig.bufferPct / 100, "Contingency for scope creep and slow payers");
   if (fig.platformFeeAmount > 0) { t += fig.platformFeeAmount; rows.push({ name: `Platform fee · ${fig.platformPct}%`, add: fig.platformFeeAmount, why: "The payment processor's cut, so it does not come out of your fee.", total: t }); }
   if (minimum) rows.push({ name: "Minimum fair price", why: `The fair price never goes under $${MIN_FAIR}, so a smaller job is rounded up to it.`, total: MIN_FAIR });

@@ -9,7 +9,7 @@ import { money, rateText } from "./common";
 const MODE_TONE = { typical: "butter", goal: "mint", mine: "lilac" };
 const unitShort = (model) => String(model.unit || "").replace("per hour", "per hr");
 
-// Step 3: what should you charge? Your base rate for one unit of this job, reached one of three ways, with a sourced reality check where one honestly applies.
+// Step 3: what should you charge? Your rate for one unit of this job, reached one of three ways, with a sourced reality check where one honestly applies.
 export default function RateStation({ ctx, patch, goTo }) {
   const { category, currentUser, form, model, ownRate, profile, rate, role, saveProfile, setOwnRate, setPrice, setProfile, setTab, userTier } = ctx;
   const noun = unitNoun(model), unit = unitShort(model);
@@ -59,8 +59,8 @@ export default function RateStation({ ctx, patch, goTo }) {
     setProfile(p); saveProfile(p, userTier, currentUser); setPrice(null);
   };
   const need = {
-    goal: "Set a goal rate below to use this way. Until then the typical start stands in.",
-    hours: `Tell us how many hours one ${noun.one} takes to use your goal rate. Until then the typical start stands in.`,
+    goal: "Work out your hourly goal below to use this way. Until then the typical start stands in.",
+    hours: `Tell us how many hours one ${noun.one} takes to use your hourly goal. Until then the typical start stands in.`,
     mine: "Type the rate you use.",
   }[rate.wanted];
 
@@ -86,7 +86,7 @@ export default function RateStation({ ctx, patch, goTo }) {
         <>
           {hourly ? (
             <p className="qw-small qw-in">
-              Your goal rate is <b>{rateText(hourly)} an hour</b>. {" "}
+              Your hourly goal is <b>{rateText(hourly)} an hour</b>. {" "}
               <button type="button" className="qw-link" onClick={() => setTab("profile")}>Change it in Profile</button>
             </p>
           ) : (
@@ -117,7 +117,7 @@ export default function RateStation({ ctx, patch, goTo }) {
       )}
 
       <div className="qw-in qw-note qw-rate" aria-live="polite">
-        <span className="qw-paper-lab">Your base rate</span>
+        <span className="qw-paper-lab">Your rate</span>
         <b className="qw-rate-num">{rateText(rate.rate)}<small>{unit}</small></b>
         {rate.sizeMult !== 1 && <span className="qw-paper-small">Includes <b>×{rate.sizeMult}</b> for {form.size}.</span>}
         {hourlyEq != null && !perHour && (
@@ -144,15 +144,15 @@ function Throughput({ hours, onHours, label, step }) {
   );
 }
 
-/** A small paper note for working out a goal rate from what you want to take home (the same maths as the Rate finder in Profile). */
+/** A small paper note for working out your hourly goal from what you want to take home (the same maths as the Rate finder in Profile). */
 function GoalNote({ profile, onUse }) {
   const base = finderInputs(profile);
   const [goal, setGoal] = useState(base.goal), [hrs, setHrs] = useState(base.hoursPerWeek);
   const inputs = { ...base, goal, hoursPerWeek: hrs };
   const res = calcBaseRate(inputs);
   return (
-    <form className="qw-paper" aria-label="Work out my goal rate" onSubmit={(e) => { e.preventDefault(); if (res.valid) onUse(inputs, res.rate); }}>
-      <span className="qw-paper-lab">Work out my goal rate</span>
+    <form className="qw-paper" aria-label="Work out my hourly goal" onSubmit={(e) => { e.preventDefault(); if (res.valid) onUse(inputs, res.rate); }}>
+      <span className="qw-paper-lab">Work out my hourly goal</span>
       <label className="qw-paper-lab" htmlFor="qw-g-goal">Yearly take-home goal ($)</label>
       <input id="qw-g-goal" className="qw-field" type="number" inputMode="numeric" min={0} value={goal} onChange={(e) => setGoal(e.target.value === "" ? "" : Number(e.target.value))} />
       <label className="qw-paper-lab" htmlFor="qw-g-hrs">Billable hours a week</label>
@@ -161,9 +161,9 @@ function GoalNote({ profile, onUse }) {
         {res.valid ? <>That works out to <b>{rateText(res.rate)} an hour</b>, after a {base.taxRate}% tax set-aside, {money(base.expenses)} a year of costs and {base.weeksOff} weeks off.</> : res.reason}
       </span>
       <div className="qw-paper-row" style={{ marginTop: 14 }}>
-        <Go tone="mint" className="qw-go--sm" type="submit" disabled={!res.valid}>{res.valid ? `Use ${rateText(res.rate)} an hour` : "Use this rate"}</Go>
+        <Go tone="mint" className="qw-go--sm" type="submit" disabled={!res.valid}>{res.valid ? `Use ${rateText(res.rate)} an hour` : "Use this goal"}</Go>
       </div>
-      <span className="qw-paper-small">Estimates only, not tax advice. It is saved as your default rate, and you can fine-tune it any time in Profile.</span>
+      <span className="qw-paper-small">Estimates only, not tax advice. It is saved as your hourly goal, and you can fine-tune it any time in Profile.</span>
     </form>
   );
 }
@@ -179,11 +179,11 @@ function QuickCheck({ anchor, profile, hourlyEq }) {
       </p>
       {fe && (
         <p>
-          To take home what that wage does, you would bill about <b>{rateText(fe.rate)} an hour</b>: {own ? "your" : "typical"} rate-finder settings are a {fe.inputs.taxRate}% tax
+          To take home what that wage does, you would bill about <b>{rateText(fe.rate)} an hour</b>: {own ? "your Profile settings" : "typical settings"} are a {fe.inputs.taxRate}% tax
           set-aside, {money(fe.inputs.expenses)} a year of costs, {fe.inputs.hoursPerWeek} billable hours a week and {fe.inputs.weeksOff} weeks off.
         </p>
       )}
-      {hourlyEq != null && fe && <p>Your base rate comes to about <b>{rateText(hourlyEq)} an hour</b>, {hourlyEq < fe.rate ? "under" : "at or above"} that.</p>}
+      {hourlyEq != null && fe && <p>Your rate comes to about <b>{rateText(hourlyEq)} an hour</b>, {hourlyEq < fe.rate ? "under" : "at or above"} that.</p>}
       <small>
         Source: <a href={anchor.url} target="_blank" rel="noopener noreferrer">US Bureau of Labor Statistics, Occupational Employment and Wage Statistics, May {anchor.year}</a>.
         These are employee wages, for orientation only. They are not a freelance rate or advice.

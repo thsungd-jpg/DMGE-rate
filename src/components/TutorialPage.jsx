@@ -5,8 +5,8 @@ import { IconArrowLeft, IconCalc } from "../icons";
 import { STEPS, FIELD_NOTES } from "../screens/tutorial/TutorialSteps";
 import "../screens/tutorial/tutorial.css";
 
-// Friendly walkthrough: the five-step flow, how the price is built, and what every calculator box does.
-// `onBack` returns to the calculator (it is both the skip and the finish action).
+// Friendly walkthrough: the flow from craft to invoice, how the price is built, and what every box on the Quote page does.
+// `onBack` returns to the Quote page (it is both the skip and the finish action).
 export default function TutorialPage({ onBack }) {
   useEffect(() => {
     // the app scrolls inside .app-wrapper, so reset both that and the window
@@ -18,10 +18,10 @@ export default function TutorialPage({ onBack }) {
     <Screen
       eyebrow="Guide"
       title={<>How it <em>works</em></>}
-      subtitle="Five quick steps from your craft to a polished invoice. It takes a minute to learn and a few taps to use."
+      subtitle="From your craft to a polished invoice: seven short steps on the Quote page, then Jobs. It takes a minute to learn and a few taps to use."
       actions={
         <PBtn small color="var(--paper)" className="lq-btn--neutral" onClick={onBack}>
-          <IconArrowLeft size={16} /> Back to calculator
+          <IconArrowLeft size={16} /> Back to your quote
         </PBtn>
       }
     >
@@ -30,7 +30,7 @@ export default function TutorialPage({ onBack }) {
         <div className="tut-eq">
           <div className="tut-term">
             <small>Starting point</small>
-            <b>Base rate</b>
+            <b>Your rate</b>
           </div>
           <span className="tut-op" aria-label="multiplied by">&times;</span>
           <div className="tut-term">
@@ -45,17 +45,17 @@ export default function TutorialPage({ onBack }) {
           <span className="tut-op" aria-label="equals">=</span>
           <div className="tut-term tut-term--result">
             <small>Your quote</small>
-            <b>Final price</b>
+            <b>Fair price</b>
           </div>
         </div>
       </Card>
 
-      <ol className="tut-steps" aria-label="The five steps">
+      <ol className="tut-steps" aria-label="From craft to invoice">
         {STEPS.map((s, i) => (
           <Card as="li" key={s.key} tone={s.tone} pad="lg" className="tut-step" style={{ "--i": i }}>
             <div className="tut-step-text">
               <div className="tut-step-top">
-                <span className="tut-step-n">Step {i + 1}</span>
+                <span className="tut-step-n">{s.where}</span>
                 <span className="tut-step-icon"><s.Icon size={22} /></span>
               </div>
               <h2 className="tut-step-title">{s.title}</h2>
@@ -67,7 +67,7 @@ export default function TutorialPage({ onBack }) {
         ))}
       </ol>
 
-      <SectionTitle aside={<span className="tut-aside">Every box in the calculator, in plain words</span>}>
+      <SectionTitle aside={<span className="tut-aside">Every box on the Quote page, in plain words</span>}>
         What each box <em>does</em>
       </SectionTitle>
       <Grid min={280} gap={14}>

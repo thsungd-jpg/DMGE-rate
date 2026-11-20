@@ -498,7 +498,7 @@ export default function Scrapbook() {
       <div className="sb-afterdim" aria-hidden="true" />
       <div className="sb-bloom" aria-hidden="true" />
       {/* the dive's way out: hidden (and out of the tab order) until a dive starts; the still version has no dive */}
-      {!still && <button type="button" className="sb-diveskip" ref={skipBtn} onClick={() => skipRef.current?.()}>Skip<span className="sb-sr"> to the calculator</span></button>}
+      {!still && <button type="button" className="sb-diveskip" ref={skipBtn} onClick={() => skipRef.current?.()}>Skip<span className="sb-sr"> to pricing</span></button>}
     </div>
   );
 }

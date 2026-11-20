@@ -90,7 +90,7 @@ export default function CalcScreen({ ctx }) {
                   if (c) setForm((f) => ({ ...f, complexity: c.preferredComplexity, usage: c.preferredUsageRights, clientType: c.preferredClientType }));
                   setPrice(null);
                 }}
-                options={[{ label: "No client (default rates)", value: "" }, ...clients.map((c) => ({ label: `${c.name} (${c.rateMultiplier}x)`, value: c.id }))]}
+                options={[{ label: "No saved client", value: "" }, ...clients.map((c) => ({ label: `${c.name} (${c.rateMultiplier}x)`, value: c.id }))]}
                 iconType="none"
                 style={{ marginBottom: 0 }}
               />
@@ -183,7 +183,7 @@ export default function CalcScreen({ ctx }) {
               <PCollapsible key={`revisions-${resetKey}`} title="Revisions" collapsedInfo={`${form.revisions} revisions`} tooltip="0 revisions = discount; 3+ revisions = premium">
                 <Field label="Included revisions"><PInput type="number" value={form.revisions} onChange={set("revisions")} placeholder="0" min={0} step={1} /></Field>
               </PCollapsible>
-              <PCollapsible key={`travel-${resetKey}`} title="Commute" collapsedInfo={`$${(form.travelExpense || 0).toFixed(2)}`} tooltip="Add direct travel expenses to the quote">
+              <PCollapsible key={`travel-${resetKey}`} title="Travel" collapsedInfo={`$${(form.travelExpense || 0).toFixed(2)}`} tooltip="Add direct travel expenses to the quote">
                 <Field label="Travel cost ($)"><PInput type="number" value={form.travelExpense || 0} onChange={(v) => { setForm((f) => ({ ...f, travelExpense: v })); setPrice(null); }} placeholder="0.00" /></Field>
               </PCollapsible>
               <PCollapsible key={`rush-${resetKey}`} title="Rush" collapsedInfo={form.rush ? "Yes (+30%)" : "No"} tooltip="30% markup for expedited delivery">
@@ -302,7 +302,7 @@ export default function CalcScreen({ ctx }) {
                 </div>
                 <div className="calc-save">
                   <PBtn full color={saved ? "var(--mint)" : "var(--pink)"} onClick={handleSave}>
-                    {saved ? <><IconCheck size={18} /> Saved to log</> : "Save to log"}
+                    {saved ? <><IconCheck size={18} /> Saved to Jobs</> : "Save to Jobs"}
                   </PBtn>
                   <PBtn full color="var(--butter)" onClick={() => { setNewTemplateForm({ name: "", notes: "" }); setShowSaveTemplateModal(true); }}>
                     <IconCopy size={17} /> Save as template

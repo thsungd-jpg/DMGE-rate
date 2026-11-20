@@ -4,6 +4,7 @@ import { PBtn } from "./ui";
 import { IconInsights, IconPlus } from "../icons";
 import { CategoryChart, RevenueChart, money } from "../screens/insights/charts";
 import { useChartTheme } from "../screens/insights/chartTheme";
+import { prettyCategory } from "../screens/quote/common";
 import "../screens/insights.css";
 
 const DAY = 86400000;
@@ -150,7 +151,7 @@ export default function AnalyticsDashboard({ jobs, windowDays, onNewQuote }) {
       jobsByCategory[name] = (jobsByCategory[name] || 0) + 1;
     });
     const categoryRows = Object.entries(jobsByCategory)
-      .map(([label, count]) => ({ label, count }))
+      .map(([label, count]) => ({ label: prettyCategory(label), count }))
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 
     return {
@@ -171,7 +172,7 @@ export default function AnalyticsDashboard({ jobs, windowDays, onNewQuote }) {
         <EmptyState
           icon={<IconInsights size={28} />}
           title="No jobs to chart yet"
-          body="Save a quote from the calculator and your totals, trends and payment status will show up here."
+          body="Save a quote from the Quote page and your totals, trends and payment status will show up here."
           action={<PBtn color="var(--butter)" onClick={onNewQuote} style={{ marginTop: 8 }}><IconPlus size={18} /> Create a quote</PBtn>}
         />
       </Card>
@@ -196,7 +197,7 @@ export default function AnalyticsDashboard({ jobs, windowDays, onNewQuote }) {
             <div className="ins-select">
               <select id="ins-category" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
                 <option value="all">All categories</option>
-                {allCategories.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+                {allCategories.map((cat) => <option key={cat} value={cat}>{prettyCategory(cat)}</option>)}
               </select>
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </div>

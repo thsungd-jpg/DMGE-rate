@@ -25,7 +25,7 @@ export function WhoStation({ ctx }) {
             if (c) setForm((f) => ({ ...f, complexity: c.preferredComplexity, usage: c.preferredUsageRights, clientType: c.preferredClientType }));
             setPrice(null);
           }}
-          options={[{ label: "No client (default rates)", value: "" }, ...clients.map((c) => ({ label: `${c.name} (${c.rateMultiplier}x)`, value: c.id }))]}
+          options={[{ label: "No saved client", value: "" }, ...clients.map((c) => ({ label: `${c.name} (${c.rateMultiplier}x)`, value: c.id }))]}
           iconType="none"
         />
       </Group></div>

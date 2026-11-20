@@ -18,7 +18,7 @@ import "../world/world.css";
 const STATIONS = [
   { id: "craft",  name: "Craft",  title: <>What do you <em>do?</em></>,         hint: "Search for your craft, or browse the fields." },
   { id: "job",    name: "Job",    title: <>Size the <em>job.</em></>,           hint: "How you charge, how much of it, and how demanding it is." },
-  { id: "rate",   name: "Rate",   title: <>What should you <em>charge?</em></>, hint: "Your base rate for one unit of this job. The next steps adjust it." },
+  { id: "rate",   name: "Rate",   title: <>What should you <em>charge?</em></>, hint: "Your rate for one unit of this job. The next steps adjust it." },
   { id: "who",    name: "Who",    title: <>Who is it <em>for?</em></>,          hint: "Say who is paying, or pick a client you have saved." },
   { id: "rights", name: "Rights", title: <>How will it be <em>used?</em></>,    hint: "What the client may do with the work changes what it is worth." },
   { id: "extras", name: "Extras", title: <>Anything <em>extra?</em></>,         hint: "Optional details that move the price. Open any tag to set it." },
@@ -146,8 +146,8 @@ export default function QuoteJourney({ ctx }) {
           {at === LAST && price && baseRate > 0 && (
             <Go tone={saved ? "mint" : "pink"} icon={saved ? <IconCheck size={19} /> : null} onClick={handleSave}>
               {guest ? <><span className="qw-opt">Save this quote</span><span className="qw-opt-phone">Save</span></>
-                : saved ? <><span className="qw-opt">Saved to log</span><span className="qw-opt-phone">Saved</span></>
-                : <><span className="qw-opt">Save to log</span><span className="qw-opt-phone">Save</span></>}
+                : saved ? <><span className="qw-opt">Saved to Jobs</span><span className="qw-opt-phone">Saved</span></>
+                : <><span className="qw-opt">Save to Jobs</span><span className="qw-opt-phone">Save</span></>}
             </Go>
           )}
         </nav>

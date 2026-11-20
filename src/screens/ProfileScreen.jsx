@@ -13,7 +13,7 @@ import "./profile.css";
 
 const SECTIONS_ALL = [
   { id: "account", label: "Account" },
-  { id: "ratefinder", label: "Base rate" },
+  { id: "ratefinder", label: "Hourly goal" },
   { id: "invoice", label: "Invoices" },
   { id: "branding", label: "Branding" },
   { id: "plan", label: "Plan" },
@@ -68,13 +68,13 @@ export default function ProfileScreen({ ctx }) {
 
         <div className="prof-stack">
           {/* ACCOUNT + DEFAULTS */}
-          <SettingsCard id="account" iconTone="blue" icon={<IconProfile size={22} />} title="Account" description="How you appear in the app, and where the calculator starts.">
+          <SettingsCard id="account" iconTone="blue" icon={<IconProfile size={22} />} title="Account" description="How you appear in the app, and your hourly goal.">
             <div className="prof-grid2">
               <Field label="Your name" htmlFor="prof-name">
                 <PInput id="prof-name" autoComplete="name" value={profile.name ?? ""} placeholder="Alex Rivera" onChange={(v) => update({ name: v })} />
               </Field>
-              <Group id="prof-rate-label" label="Default hourly rate" hint="The base rate the calculator starts from when you open the app.">
-                <PStepper label="Default hourly rate" value={profile.defaultBaseRate} onChange={(v) => update({ defaultBaseRate: v })} />
+              <Group id="prof-rate-label" label="Hourly goal" hint="What an hour of your work needs to earn. The Rate step's “From my goal” starts from it.">
+                <PStepper label="Hourly goal" value={profile.defaultBaseRate} onChange={(v) => update({ defaultBaseRate: v })} />
               </Group>
             </div>
           </SettingsCard>

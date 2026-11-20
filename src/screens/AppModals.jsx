@@ -3,6 +3,7 @@ import { PBtn, PInput, PModal } from "../components/ui";
 import { Field, Pill } from "../components/kit";
 import UpgradeModal from "../components/UpgradeModal";
 import { IconDelete } from "../icons";
+import { prettyCategory } from "./quote/common";
 import "./modals.css";
 
 // Modals shared across screens (custom material, save template, delete confirm, upgrade).
@@ -80,7 +81,7 @@ export default function AppModals({ ctx }) {
           <p className="mdl-lede">Keep this setup (rate, multipliers and materials) so you can start a similar quote in one tap.</p>
           {(category || role?.name || model?.type) && (
             <div className="mdl-summary" aria-label="What will be saved">
-              {category && <Pill tone="blue">{category}</Pill>}
+              {category && <Pill tone="blue">{prettyCategory(category)}</Pill>}
               {role?.name && <Pill tone="butter">{role.name}</Pill>}
               {model?.type && <Pill tone="ink">{model.type}</Pill>}
             </div>

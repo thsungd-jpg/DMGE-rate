@@ -10,7 +10,7 @@ const TONE = { free: "blue", pro: "butter", agency: "lilac" };
 const BTN = { free: "var(--paper)", pro: "var(--butter)", agency: "var(--lilac)" };
 const ICON = { free: IconTierFree, pro: IconTierPro, agency: IconTierAgency };
 const BLURB = {
-  free: "Everything you need to price your work and keep a tidy log.",
+  free: "Everything you need to price your work and keep your jobs in order.",
   pro: "More room for a growing client list and busier invoice days.",
   agency: "The full toolkit for studios: analytics, sync and your own branding.",
 };

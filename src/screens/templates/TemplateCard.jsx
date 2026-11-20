@@ -3,6 +3,7 @@ import { Card, IconBtn, Pill, Stat } from "../../components/kit";
 import { PBtn } from "../../components/ui";
 import { IconCalc, IconCopy, IconDelete, IconEdit, getCategoryIcon } from "../../icons";
 import { fmtDate, money, toneFor } from "./format";
+import { prettyCategory } from "../quote/common";
 
 export default function TemplateCard({ t, index = 0, onUse, onDuplicate, onEdit, onDelete }) {
   const Icon = getCategoryIcon(t.category || "");
@@ -17,13 +18,13 @@ export default function TemplateCard({ t, index = 0, onUse, onDuplicate, onEdit,
     <Card as="article" className="tpl-card" style={{ "--i": Math.min(index, 8) }}>
       <div className="tpl-card-top">
         <span className={`tpl-badge tpl-badge--${tone}`} aria-hidden="true"><Icon size={22} /></span>
-        <span className="tpl-cat">{t.category}</span>
+        <span className="tpl-cat">{prettyCategory(t.category || "")}</span>
       </div>
 
       <h2 className="tpl-name">{t.name}</h2>
       <p className="tpl-role">{t.role}</p>
 
-      <Stat label="Base rate" value={money(t.baseRate)} hint={t.model} />
+      <Stat label="Rate" value={money(t.baseRate)} hint={t.model} />
 
       <ul className="tpl-pills" aria-label="Key settings">
         {units > 0 && <li><Pill tone="ink">{units} {units === 1 ? "unit" : "units"}</Pill></li>}

@@ -1,6 +1,9 @@
 // Default invoice line items for a saved job. They always add up to the quoted price (job.price).
 import { usageFactor } from "./pricing";
 
+/** What the client reads for the job: the craft and the way of charging ("Photography · Standard Session"), as on the job card and in Copy quote. */
+export const jobTitle = (job) => [job.role, job.model].filter(Boolean).join(" · ") || "Services";
+
 export function buildInvoiceItems(job) {
   const items = [];
   const qty = job.units || 1;
@@ -24,8 +27,8 @@ export function buildInvoiceItems(job) {
 
   items.push({
     id: "primary",
-    desc: `${job.role} - ${job.category}`,
-    note: `${job.model}${job.size ? ` · ${job.size}` : ""}${detail ? ` (${detail})` : ""}`,
+    desc: jobTitle(job),
+    note: [job.size, detail].filter(Boolean).join(" · "),
     qty,
     rate: Math.round((creative / qty) * 100) / 100,
     amount: creative,
@@ -56,8 +59,8 @@ export function buildInvoiceItems(job) {
   if (travel > 0) {
     items.push({
       id: "travel",
-      desc: "Travel Expenses",
-      note: "Direct commute costs",
+      desc: "Travel",
+      note: "Passed on at cost",
       qty: 1,
       rate: travel,
       amount: travel,

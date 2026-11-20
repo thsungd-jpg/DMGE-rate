@@ -7,7 +7,7 @@ import SettingsCard from "./SettingsCard";
 
 const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
 
-/** Works out an hourly base rate from income goal, tax, costs and real billable hours. Free on every plan. */
+/** Works out your hourly goal from income goal, tax, costs and real billable hours. Free on every plan. */
 export default function BaseRateFinder({ profile, update }) {
   const inputs = { ...RATE_FINDER_DEFAULTS, ...(profile.rateFinder || {}) };
   const res = useMemo(() => calcBaseRate(inputs), [inputs.goal, inputs.taxRate, inputs.expenses, inputs.hoursPerWeek, inputs.weeksOff]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -17,8 +17,8 @@ export default function BaseRateFinder({ profile, update }) {
   return (
     <SettingsCard
       id="ratefinder" iconTone="mint" icon={<IconCalc size={22} />}
-      title="Find your base rate"
-      description="Work backward from what you want to take home to an hourly rate that actually gets you there."
+      title="Find your hourly goal"
+      description="Work backward from what you want to take home to what each billable hour has to earn."
     >
       <div className="prof-grid2">
         <Field label="Yearly take-home goal ($)" htmlFor="rf-goal" hint="What you want to keep after tax.">
@@ -46,7 +46,7 @@ export default function BaseRateFinder({ profile, update }) {
       <div className="rf-result" role="status" aria-live="polite">
         {res.valid ? (
           <>
-            <div className="rf-rate"><span>Your base rate</span><b>{money(res.rate)}<small>/hr</small></b></div>
+            <div className="rf-rate"><span>Your hourly goal</span><b>{money(res.rate)}<small>/hr</small></b></div>
             <ul className="rf-break">
               <li><span>Income to bill</span><b>{money(res.gross)}</b></li>
               <li><span>Billable hours a year</span><b>{res.hours.toLocaleString("en-US")}</b></li>
@@ -56,7 +56,7 @@ export default function BaseRateFinder({ profile, update }) {
             </ul>
             <p className="rf-note">Estimates only, not tax advice. Self-employment tax is part of your set-aside, not on top of it.</p>
             <PBtn color="var(--butter)" disabled={applied} onClick={() => update({ defaultBaseRate: res.rate, rateFinder: inputs })}>
-              {applied ? <><IconCheck size={18} /> Set as your default rate</> : "Use as my default rate"}
+              {applied ? <><IconCheck size={18} /> Set as your hourly goal</> : "Use as my hourly goal"}
             </PBtn>
           </>
         ) : (

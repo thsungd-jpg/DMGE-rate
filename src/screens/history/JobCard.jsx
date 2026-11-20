@@ -106,7 +106,7 @@ export default function JobCard({ job: j, client, ctx, actions, pdfLocked, pick 
         </div>
 
         <div className="jb-quiet">
-          <button type="button" className="jb-link" onClick={() => handleEditJob(j)} aria-label={`Edit job ${label} in the calculator`}>
+          <button type="button" className="jb-link" onClick={() => handleEditJob(j)} aria-label={`Edit job ${label} on the Quote page`}>
             <IconEdit size={16} /> Edit job
           </button>
           <button type="button" className="jb-link" onClick={() => actions.saveAsTemplate(j)} disabled={busy} aria-label={`Save ${label} as a template`}>

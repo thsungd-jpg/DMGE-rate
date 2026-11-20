@@ -50,7 +50,7 @@ export const NOT_SET_EXPERIENCE = { name: "Doesn't apply", text: "The typical ra
 
 export const RATE_WAY = {
   typical: "Begins at the usual starting rate for this way of charging, adjusted for your experience.",
-  goal: "Begins at the hourly rate you need to reach your take-home goal, times the hours one unit takes you.",
+  goal: "Begins at your hourly goal, worked out from what you want to take home, times the hours one unit takes you.",
   mine: "Begins at a number you already charge, or want to. Nothing is adjusted.",
 };
 

@@ -25,7 +25,7 @@ export default function PricingPage({ currentTier, onSelectPlan, onBack }) {
       subtitle="Start free and upgrade when your client list or invoice days outgrow it. Change or cancel any time."
       actions={
         <PBtn small color="var(--paper)" className="lq-btn--neutral" onClick={onBack}>
-          <IconArrowLeft size={16} /> Back to calculator
+          <IconArrowLeft size={16} /> Back to your quote
         </PBtn>
       }
     >

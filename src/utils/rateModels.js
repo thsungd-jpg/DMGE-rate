@@ -117,7 +117,7 @@ export const EXPERIENCE_DEFAULT = "Established";
 
 export const RATE_MODES = {
   typical: { label: "Typical start", note: "A typical rate for this role, adjusted for your experience." },
-  goal: { label: "From my goal", note: "Your goal hourly rate times the hours one takes." },
+  goal: { label: "From my goal", note: "Your hourly goal times the hours one takes." },
   mine: { label: "My own number", note: "A rate you already use." },
 };
 

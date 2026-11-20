@@ -10,9 +10,11 @@ export default function ExtrasStation({ form, set, patch, materialSummary, mater
   const num = (e) => (e.target.value === "" ? "" : Number(e.target.value));
   const all = [...mats, ...customMaterials];
 
+  // an emptied box prices as the standard one or two (calcPrice reads "" that way), so it is not shown as a change
+  const revEmpty = form.revisions === "" || form.revisions == null;
   const tags = [
-    { id: "revisions", label: "Revisions", tone: "butter", value: `${form.revisions} revisions`, set: Number(form.revisions) !== 1 },
-    { id: "travel", label: "Commute", tone: "blue", value: `$${(Number(form.travelExpense) || 0).toFixed(2)}`, set: Number(form.travelExpense) > 0 },
+    { id: "revisions", label: "Revisions", tone: "butter", value: revEmpty ? "Not set" : Number(form.revisions) === 1 ? "1 revision" : `${form.revisions} revisions`, set: !revEmpty && Number(form.revisions) !== 1 },
+    { id: "travel", label: "Travel", tone: "blue", value: `$${(Number(form.travelExpense) || 0).toFixed(2)}`, set: Number(form.travelExpense) > 0 },
     { id: "rush", label: "Rush", tone: "pink", value: form.rush ? "Yes (+30%)" : "No", set: !!form.rush },
     { id: "buffer", label: "Buffer", tone: "lilac", value: form.buffer ? `+${form.buffer}%` : "None", set: Number(form.buffer) > 0 },
     { id: "platform", label: "Platform fee", tone: "mint", value: form.platformFee ? `${form.platformFee}%` : "None", set: Number(form.platformFee) > 0 },

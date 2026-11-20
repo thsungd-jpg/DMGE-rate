@@ -18,7 +18,7 @@ function Pick({ label, value, onChange, keys }) {
   );
 }
 
-/** Inline editor for a saved template: name, base rate, key settings and notes. */
+/** Inline editor for a saved template: name, rate, key settings and notes. */
 export default function TemplateEditor({ template, onSave, onCancel }) {
   const f = template.form || {};
   const [name, setName] = useState(template.name || "");
@@ -35,7 +35,7 @@ export default function TemplateEditor({ template, onSave, onCancel }) {
 
   const errors = {};
   if (!name.trim()) errors.name = "Give this template a name so you can find it later.";
-  if (baseRate === "" || !Number.isFinite(Number(baseRate)) || Number(baseRate) < 0) errors.baseRate = "Enter a base rate of 0 or more.";
+  if (baseRate === "" || !Number.isFinite(Number(baseRate)) || Number(baseRate) < 0) errors.baseRate = "Enter a rate of 0 or more.";
   if (units === "" || !Number.isFinite(Number(units)) || Number(units) <= 0) errors.units = "Units must be more than 0.";
   const show = (k) => (submitted ? errors[k] : undefined);
 
@@ -68,7 +68,7 @@ export default function TemplateEditor({ template, onSave, onCancel }) {
         </Field>
 
         <div className="tpl-form-grid">
-          <Field label="Base rate ($)" htmlFor="tpl-rate" error={show("baseRate")}>
+          <Field label="Rate ($)" htmlFor="tpl-rate" error={show("baseRate")}>
             <PInput id="tpl-rate" type="number" value={baseRate} onChange={setBaseRate} min={0} step="0.01" inputMode="decimal" aria-invalid={!!show("baseRate")} />
           </Field>
           <Field label="Units" htmlFor="tpl-units" hint="Hours, days or deliverables, depending on the pricing model." error={show("units")}>

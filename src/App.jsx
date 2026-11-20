@@ -5,6 +5,7 @@ import { withCustomCrafts, addCraft, removeCraft, craftPayload, CUSTOM_FIELD } f
 import { rateFor, defaultUnits, defaultSize, modelKind } from "./utils/rateModels";
 import { exportJobsToCSV } from "./utils/csvExport";
 import { generateInvoicePDF } from "./utils/pdfExport";
+import { jobTitle } from "./utils/invoiceItems";
 import { supabase } from "./utils/supabaseClient";
 import Auth from "./components/Auth";
 import { Mark } from "./components/Brand";
@@ -1078,7 +1079,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     const invNum = job.invoiceNumber ? ` #${job.invoiceNumber}` : "";
     const data = await invokeEdgeFunction("send-invoice", {
       to,
-      subject: `Invoice${invNum} for ${job.role} - ${job.category}`,
+      subject: `Invoice${invNum} for ${jobTitle(job)}`,
       message: message || "Please find your invoice attached.",
       pdfBase64,
       pdfName: `${job.invoiceNumber || "INV"}_${job.role.replace(/\s+/g, "_")}.pdf`,
@@ -1190,7 +1191,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
 
     setEmailForm({
       to: "",
-      subject: `Invoice${invNum} for ${job.role} - ${job.category}`,
+      subject: `Invoice${invNum} for ${jobTitle(job)}`,
       message: "" // No longer used for the body, but kept for payload compatibility if needed
     });
     setInvoiceEditorData(null); // Reset to fresh data

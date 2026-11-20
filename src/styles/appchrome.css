@@ -34,7 +34,10 @@
 .app-theme .lq-dock-toggle { width: 44px; height: 44px; }
 
 @media (max-width: 520px) {
-  .app-rate span { display: none; }
+  /* no room for "Rate" beside the number: it sits above it in small capitals, so the number is never a bare "$60" (and the button's name stays "Rate $60") */
+  .app-rate:not(.app-rate--edit) { flex-direction: column; justify-content: center; gap: 3px; }
+  .app-rate:not(.app-rate--edit) span { font-size: 9.5px; line-height: 1; letter-spacing: .1em; text-transform: uppercase; }
+  .app-rate--edit span { display: none; }
   .app-tier { padding: 0 11px; }
 }
 /* Phones: the bar holds the brand, the rate, the plan chip (or Sign up) and the theme toggle on one line down to 320 px, whatever the plan and the rate

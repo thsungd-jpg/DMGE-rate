@@ -109,7 +109,7 @@ export default function HistoryScreen({ ctx }) {
           <EmptyState
             icon={<IconJobs size={28} />}
             title="No jobs yet"
-            body="Price a job in the calculator and save it. It will show up here with its invoice, PDF and payment status."
+            body="Price a job on the Quote page and save it. It will show up here with its invoice, PDF and payment status."
             action={<PBtn color="var(--butter)" onClick={() => setTab("calc")}><IconPlus size={16} /> Price your first job</PBtn>}
           />
         </Card>

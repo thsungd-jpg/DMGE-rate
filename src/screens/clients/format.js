@@ -43,9 +43,9 @@ export function multiplierTone(m) {
 
 export function multiplierHint(m) {
   const n = Number(m);
-  if (!Number.isFinite(n) || n === 1) return "Your standard rate";
+  if (!Number.isFinite(n) || n === 1) return "Your usual price";
   const pct = Math.round(Math.abs(n - 1) * 100);
-  return n > 1 ? `${pct}% above your standard rate` : `${pct}% below your standard rate`;
+  return n > 1 ? `${pct}% above your usual price` : `${pct}% below your usual price`;
 }
 
 const STATUS = {
