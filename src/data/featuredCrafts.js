@@ -8,7 +8,9 @@ export const FEATURED = {
       {
         name: "Photography",
         models: [
-          { type: "Standard Session", unit: "per hour", base: 25 },
+          // Every new quote opens here. $60 clears the Rate step's own wage check for photographers (about $54 an hour on the default settings; BLS, May 2025)
+          // with room for the yearly update. It was $25, which that check called too low. Saved jobs keep their own rate, so changing it moves no old quote.
+          { type: "Standard Session", unit: "per hour", base: 60 },
           { type: "Portrait / Headshot Session", unit: "per session", base: 150, hours: 3 },
           { type: "Event Photography", unit: "per event", base: 500, hours: 6 },
           { type: "Commercial / Editorial Day Rate", unit: "per day", base: 1000 },

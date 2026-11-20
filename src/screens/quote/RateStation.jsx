@@ -43,7 +43,9 @@ export default function RateStation({ ctx, patch, goTo }) {
     const r = by[m];
     if (r.wanted === "goal") return "Set a goal first";
     if (r.wanted === "hours") return "Add the hours";
-    if (r.wanted === "mine") return "Type your number";
+    // until it is chosen, "My own number" names no figure: choosing it starts from the rate on screen (choose, below), so the factory $25 or an older
+    // number here would promise a figure the field does not open on
+    if (m === "mine" && (r.wanted === "mine" || rate.mode !== "mine")) return "Type your number";
     return `${rateText(r.rate)} ${unit}`;
   };
   const choose = (m) => {
