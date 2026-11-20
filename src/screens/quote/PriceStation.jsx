@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Go } from "../../world/controls";
 import { buildInvoiceFigures, EXCLUSIVITY_MOD, hasLicensing, usageRightsMods, usageTermMods } from "../../utils/pricing";
 import { modelKind, sizesOf, unitNoun } from "../../utils/rateModels";
-import { IconCopy, IconStar } from "../../icons";
+import { IconCheck, IconCopy, IconStar, IconTemplates } from "../../icons";
 import { countOf, fitFor, money, rateText, reduced } from "./common";
 import { CLIENT, COMPLEXITY, TERM, USAGE } from "./describe";
+import { copyText, quoteText } from "./quoteText";
 
 const TIERS = [
   { key: "low", name: "Budget", note: "20% under fair", tone: "blue" },
@@ -15,15 +16,28 @@ const TIERS = [
 // Budget is 80% of that fair price, so at the minimum it comes in under $50, and the page says so.
 const MIN_FAIR = 50;
 
-// The last step: three honest prices, what you keep, and what the price is based on.
+// The last step: three honest prices, what you keep, and what the price is based on. Save sits in the step bar where Next was (QuoteJourney.jsx), so it
+// is always in reach; Copy quote is on the price itself; Start over waits at the end of the page, away from Save, and the page offers Undo after it.
 export default function PriceStation({ ctx, onRestart, goTo }) {
-  const { baseRate, category, clients, selectedClientId, form, guest, handleSave, materialsCost, model, price, profile, rate, role, saved, selectedTier, setNewTemplateForm, setSelectedTier, setShowSaveTemplateModal } = ctx;
+  const { baseRate, category, clients, selectedClientId, form, guest, materialsCost, model, price, profile, rate, role, selectedTier, setNewTemplateForm, setSelectedTier, setShowSaveTemplateModal } = ctx;
   const takeTax = Math.min(60, Math.max(0, Number(profile?.rateFinder?.taxRate ?? 25)));
   const licensing = hasLicensing(category, role.name), term = form.usageTerm === null ? null : form.usageTerm || "1 year"; // null: clicked off on the Rights step
   const noun = unitNoun(model), percent = modelKind(model) === "percent" && !!form.deal;
   // how the work may be used, for the summary: only what was picked (a choice clicked off on its step is left out, not shown as a default)
   const use = [form.usage, licensing && term, licensing && form.exclusive && "exclusive"].filter(Boolean).join(" · ");
   const tier = TIERS.find((t) => t.key === selectedTier);
+
+  // Copy quote: the button says Copied for a moment; where the browser will not copy, the text appears, selected, to copy by hand
+  const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState(null);
+  const boxRef = useRef(null);
+  useEffect(() => { if (!copied) return undefined; const t = setTimeout(() => setCopied(false), 2500); return () => clearTimeout(t); }, [copied]);
+  useEffect(() => { setCopied(false); setManual(null); }, [selectedTier, price]);
+  useEffect(() => { if (manual) { boxRef.current?.focus({ preventScroll: true }); boxRef.current?.select(); } }, [manual]);
+  const copy = () => {
+    const text = quoteText({ role, model, form, price, tier: selectedTier, licensing, term, materialsCost });
+    copyText(text).then(() => { setManual(null); setCopied(true); }, () => setManual(text));
+  };
 
   if (!price) return <p className="qw-small qw-in">Working out your price…</p>;
 
@@ -58,6 +72,16 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
         <span className="qw-paper-small" role="status">You keep about <b>{money(price[selectedTier] * (1 - takeTax / 100))}</b> after a {takeTax}% tax set-aside.</span>
         {minimum && <span className="qw-paper-small">The job itself adds up to {rateText(jobTotal)}, so the fair price is rounded up to the ${MIN_FAIR} minimum. Budget takes 20% off that, so it comes in under ${MIN_FAIR}.</span>}
         {ledger && <span className="qw-paper-small"><button type="button" className="qw-link" onClick={() => document.getElementById("qw-how-sec")?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" })}>See how it was worked out ↓</button></span>}
+        <div className="qw-note-acts">
+          <Go tone="blue" className="qw-go--sm" icon={copied ? <IconCheck size={18} /> : <IconCopy size={18} />} onClick={copy}>{copied ? "Copied" : "Copy quote"}</Go>
+        </div>
+        {manual && (
+          <div className="qw-copyhand">
+            <label className="qw-paper-small" htmlFor="qw-copybox">This browser would not copy it for you. Select the text and copy it.</label>
+            <textarea id="qw-copybox" className="qw-copybox" ref={boxRef} readOnly rows={manual.split("\n").length} value={manual} />
+          </div>
+        )}
+        <span className="qw-sr" role="status">{copied ? "Quote copied. Paste it into a message or an email." : ""}</span>
       </div>
       {price.licenseFrac > 0 && (
         <dl className="qw-split qw-in" aria-label="Price split">
@@ -77,12 +101,12 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
           );
         })}
       </div>
-      <div className="qw-actions qw-in">
-        {/* a guest's Save asks for a free account first (src/app/GuestAccount.jsx); templates live in an account, so that button waits until there is one */}
-        <Go tone={saved ? "mint" : "pink"} onClick={handleSave}>{guest ? "Save this quote" : saved ? "Saved to log" : "Save to log"}</Go>
-        {!guest && <button type="button" className="qw-paperbtn" onClick={() => { setNewTemplateForm({ name: "", notes: "" }); setShowSaveTemplateModal(true); }}><IconCopy size={17} /><span>Save as template</span></button>}
-        <button type="button" className="qw-ghost" onClick={onRestart}>Start over</button>
-      </div>
+      {/* templates live in an account, so a guest gets the note instead (their Save, in the step bar, asks for a free account: src/app/GuestAccount.jsx) */}
+      {!guest && (
+        <div className="qw-actions qw-in">
+          <button type="button" className="qw-paperbtn" onClick={() => { setNewTemplateForm({ name: "", notes: "" }); setShowSaveTemplateModal(true); }}><IconTemplates size={17} /><span>Save as template</span></button>
+        </div>
+      )}
       {guest && <p className="qw-small qw-in qw-guestnote">Saving needs a free account. No card needed.</p>}
       {ledger && <Breakdown ctx={ctx} fig={fig} minimum={minimum} licensing={licensing} term={term} noun={noun} percent={percent} />}
       <ul className="qw-summary qw-in" aria-label="What this price is based on">
@@ -101,6 +125,9 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
         {form.buffer > 0 && <li className="qw-tone-lilac">Buffer +{form.buffer}%</li>}
         {materialsCost > 0 && <li className="qw-tone-pink">Supplies {money(materialsCost)}</li>}
       </ul>
+      <div className="qw-restart qw-in">
+        <button type="button" className="qw-ghost" onClick={onRestart}>Start over</button>
+      </div>
     </>
   );
 }

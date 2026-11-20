@@ -792,7 +792,9 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     try { playCalculate(); } catch {}
   }
 
+  // Start over hands back what it cleared, so the Quote page can offer Undo (handleUndoReset puts it back, price and all: the craft is not cleared).
   function handleReset() {
+    const before = { form, matQtys, customMaterials, price, saved };
     setForm({
       units: defaultUnits(model),
       size: defaultSize(model),
@@ -813,6 +815,16 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     setSaved(false);
     setResetKey(prev => prev + 1);
     setGlowStep('role');
+    return before;
+  }
+  function handleUndoReset(before) {
+    if (!before) return;
+    setForm(before.form);
+    setMatQtys(before.matQtys);
+    setCustomMaterials(before.customMaterials);
+    setPrice(before.price);
+    setSaved(before.saved);
+    setResetKey(prev => prev + 1);
   }
   // The job record for the quote on screen, without its invoice number and dates: handleSave gives those out, or, for a guest's kept quote, the first load
   // after the account exists (effect 2).
@@ -1306,6 +1318,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     handleLogoUpload,
     handlePlanSelect,
     handleReset,
+    handleUndoReset,
     handleResetModel,
     handleSave,
     handleSaveTemplate,

@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Go } from "../world/controls";
 import { warmAudio } from "../utils/sfx";
-import { IconArrowLeft, IconArrowRight, IconBook, IconVolume, IconVolumeOff } from "../icons";
+import { IconArrowLeft, IconArrowRight, IconBook, IconCheck, IconVolume, IconVolumeOff } from "../icons";
 import { reduced } from "./quote/common";
 import CraftStation from "./quote/CraftStation";
 import JobStation from "./quote/JobStation";
@@ -29,12 +29,26 @@ const indexOfStation = (id) => STATIONS.findIndex((s) => s.id === id);
 
 export default function QuoteJourney({ ctx }) {
   const {
-    form, handleAddCustomMaterial, handleCalc, handleReset, handleToggleMute, matPriceOverrides, matQtys, materialSummary, materialsCost, mats, customMaterials,
-    muted, price, resetKey, set, setForm, setScene, setMatPriceOverrides, setMatQtys, setPrice, setTab,
+    baseRate, form, guest, handleAddCustomMaterial, handleCalc, handleReset, handleSave, handleToggleMute, handleUndoReset, matPriceOverrides, matQtys, materialSummary,
+    materialsCost, mats, customMaterials, model, muted, price, resetKey, role, saved, set, setForm, setScene, setMatPriceOverrides, setMatQtys, setPrice, setTab,
   } = ctx;
 
   const [at, setAt] = useState(price ? LAST : 0); // the station on screen; a quote you already have opens on its price
   const stationRef = useRef(null), titleRef = useRef(null), shown = useRef(at); // shown: the station the page last moved to
+
+  // Start over (end of the Price step) clears the quote and opens the first step, which offers Undo: the cleared quote comes back, price and all. The offer
+  // lasts until the new quote changes, another craft is picked or another step is opened; it has no timer, so nobody has to race it.
+  const [undo, setUndo] = useState(null);
+  const freshForm = useRef(null); // the empty quote Start over made; any change to it ends the offer
+  const restart = () => { freshForm.current = null; setUndo(handleReset() || null); setAt(0); };
+  const undoRestart = () => { const before = undo; freshForm.current = null; setUndo(null); handleUndoReset(before); setAt(LAST); };
+  useEffect(() => {
+    if (!undo) return;
+    if (freshForm.current === null) { freshForm.current = form; return; }
+    if (form !== freshForm.current) setUndo(null);
+  }, [form, undo]);
+  useEffect(() => { if (at !== 0) setUndo(null); }, [at]);
+  useEffect(() => { setUndo(null); }, [role?.name, model?.type]);
 
   // moving: arriving at the price makes sure there is one
   const go = (to) => {
@@ -80,11 +94,18 @@ export default function QuoteJourney({ ctx }) {
           <button type="button" className="qw-paperbtn" aria-label="Tutorial" onClick={() => setTab("tutorial")}><IconBook size={17} /><span>Tutorial</span></button>
         </div>
 
-        <p className="qw-sr" role="status" aria-live="polite">{`Step ${at + 1} of ${STATIONS.length}: ${st.name}`}</p>
+        <p className="qw-sr" role="status" aria-live="polite">{`${undo && at === 0 ? "You started a new quote; Undo is just after the title. " : ""}Step ${at + 1} of ${STATIONS.length}: ${st.name}`}</p>
 
         <div className="qw-col" ref={stationRef} key={at}>
           <h1 className="qw-title" tabIndex={-1} ref={titleRef}>{st.title}</h1>
           <p className="qw-hint qw-in">{st.hint}</p>
+          {/* right after the title in the page, so it is the first thing Tab reaches (the step status above says it to a screen reader) */}
+          {undo && at === 0 && (
+            <p className="qw-undo qw-in">
+              <span>You started a new quote.</span>
+              <button type="button" className="qw-link" aria-label="Undo starting over" onClick={undoRestart}>Undo</button>
+            </p>
+          )}
 
           <div className="qw-body">
             {st.id === "craft" && <CraftStation ctx={ctx} />}
@@ -102,7 +123,7 @@ export default function QuoteJourney({ ctx }) {
                 />
               </div>
             )}
-            {st.id === "price" && <PriceStation ctx={ctx} goTo={goTo} onRestart={() => { handleReset(); setAt(0); }} />}
+            {st.id === "price" && <PriceStation ctx={ctx} goTo={goTo} onRestart={restart} />}
           </div>
         </div>
         <div className="qw-scrim" aria-hidden="true" />
@@ -121,6 +142,14 @@ export default function QuoteJourney({ ctx }) {
             ))}
           </ol>
           {at < LAST && <Go icon={<IconArrowRight size={19} />} onClick={() => go(at + 1)}>{at === LAST - 1 ? <><span className="qw-opt">Get my price</span><span className="qw-opt-phone">Price</span></> : "Next"}</Go>}
+          {/* the last step's way forward is Save, in the same place Next was, so it never sits below the fold (a guest's opens the free-account dialog) */}
+          {at === LAST && price && baseRate > 0 && (
+            <Go tone={saved ? "mint" : "pink"} icon={saved ? <IconCheck size={19} /> : null} onClick={handleSave}>
+              {guest ? <><span className="qw-opt">Save this quote</span><span className="qw-opt-phone">Save</span></>
+                : saved ? <><span className="qw-opt">Saved to log</span><span className="qw-opt-phone">Saved</span></>
+                : <><span className="qw-opt">Save to log</span><span className="qw-opt-phone">Save</span></>}
+            </Go>
+          )}
         </nav>
 
       </section>

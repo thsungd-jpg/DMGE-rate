@@ -312,6 +312,19 @@ textarea.qw-field { min-height: 96px; resize: vertical; }
 .qw-tier[aria-pressed="true"] { background: var(--tone); transform: translateY(-5px) rotate(0) scale(1.05); box-shadow: 0 4px 0 var(--tone-lip), 0 0 30px -2px color-mix(in srgb, var(--tone) 60%, transparent), 0 20px 24px -10px var(--qw-drop); }
 .qw-tier[aria-pressed="true"] .qw-tier-name, .qw-tier[aria-pressed="true"] small { color: var(--qw-ink); }
 .qw-actions { display: flex; flex-wrap: wrap; gap: 14px 12px; align-items: center; }
+/* the price note's own action, Copy quote (the quote as text: src/screens/quote/quoteText.js); on paper the focus ring is ink, as on the other paper pieces */
+.qw-note-acts { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 18px; padding-bottom: 6px; }
+.qw-note { --qw-drop: rgba(43, 33, 64, .32); } /* a button on the paper casts an ink shadow, not the night sky's black one */
+.qw-note :is(button, input, textarea):focus-visible { outline-color: var(--qw-ink); }
+/* where the browser will not copy: the text itself, selected, to copy by hand */
+.qw-copyhand { margin-top: 12px; }
+.qw-copybox { display: block; width: 100%; margin-top: 8px; padding: 10px 12px; resize: none; border: 0; border-radius: 12px; color: var(--qw-ink); background: #fff;
+  box-shadow: inset 0 2px 7px rgba(43, 33, 64, .22); font: 500 14px/1.5 var(--font-body); white-space: pre; overflow-x: auto; }
+/* after Start over: a strip under the first step's title, with Undo (a 44 px target inside a compact strip) */
+.qw-undo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: calc(var(--qw-gap) * -.4) 0 var(--qw-gap); padding: 8px 12px 8px 18px; border-radius: 999px;
+  color: var(--qw-ink); background: var(--butter); box-shadow: 0 3px 0 #D9B74A, 0 12px 16px -10px var(--qw-drop); font: 600 15px/1.3 var(--font-body); }
+.qw-undo .qw-link { display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0; padding: 0 8px; color: var(--qw-ink); }
+.qw-undo .qw-link:focus-visible { outline-color: var(--qw-ink); outline-offset: 0; border-radius: 999px; }
 .qw-summary { display: flex; flex-wrap: wrap; gap: 8px 8px; margin: 0; padding: 0; list-style: none; max-width: 40em; }
 .qw-summary li { padding: 6px 12px; border-radius: 999px; font: 700 12px/1 var(--font-body); color: var(--qw-ink); background: var(--tone, var(--butter)); box-shadow: 0 2px 0 var(--tone-lip, #D9B74A); }
 
