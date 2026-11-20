@@ -69,7 +69,8 @@ export default function useJobActions(ctx) {
       role: j.role,
       model: j.model,
       baseRate: j.baseRate || 25,
-      form: { units: j.units, complexity: j.complexity, usage: j.usage, rush: j.rush, revisions: j.revisions, platformFee: j.platformFee, clientType: j.clientType, travelExpense: j.travelExpense, size: j.size, deal: j.deal, experience: j.experience },
+      // everything that prices the quote, so the template opens on the same price as the job (the licence term, exclusivity and buffer were left out before)
+      form: { units: j.units, complexity: j.complexity, usage: j.usage, usageTerm: j.usageTerm, exclusive: j.exclusive, rush: j.rush, revisions: j.revisions, platformFee: j.platformFee, buffer: j.buffer, clientType: j.clientType, travelExpense: j.travelExpense, size: j.size, deal: j.deal, experience: j.experience, hoursPerUnit: j.hoursPerUnit },
       sizeMult: j.sizeMult,
       customCraft: j.customCraft,
       materials: [],

@@ -215,6 +215,11 @@ async function loadProfile(tier, user) {
 // ─────────────────────────────────────────────
 // TEMPLATE STORAGE
 // ─────────────────────────────────────────────
+// A template keeps a quote's settings, never the job they came from. A job reopened on the Quote page carries its id, invoice number and status in the
+// form; a template that kept them would start a quote that saves over that job, marked sent or paid. Templates saved before this are cleaned when used.
+const JOB_ONLY = ["id", "date", "invoiceNumber", "invoiceDate", "dueDate", "status", "invoiceStatus", "sentAt", "paidAt", "clientId", "invoiceTotal", "price"];
+const quoteOnly = (f) => Object.fromEntries(Object.entries(f || {}).filter(([k]) => !JOB_ONLY.includes(k)));
+
 async function saveTemplateToStorage(template, tier, user) {
   console.log('[saveTemplate] ID:', template.id, 'Tier:', tier);
   // 1. Always save to localStorage FIRST
@@ -953,7 +958,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
       complexity: j.complexity === null ? null : j.complexity || "Standard",
       usage: j.usage === null ? null : j.usage || "Personal",
       rush: j.rush || false,
-      revisions: j.revisions || 1,
+      revisions: j.revisions === 0 ? 0 : j.revisions || 1, // 0 is an answer (no revisions, a small discount), so it reopens as 0; only a missing count becomes 1
       platformFee: j.platformFee || 0,
       clientType: j.clientType === null ? null : j.clientType || "Individual",
       travelExpense: j.travelExpense || 0,
@@ -980,7 +985,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
       customCraft: role.custom ? craftPayload(role) : undefined,
       baseRate,
       sizeMult: rate.sizeMult,
-      form,
+      form: quoteOnly(form),
       materials: [
         ...mats.filter(m => (matQtys[m.name] || 0) > 0).map(m => ({ ...m, cost: matPriceOverrides[m.name] ?? m.cost, qty: matQtys[m.name] })),
         ...customMaterials.map(m => ({ ...m, cost: matPriceOverrides[m.name] ?? m.cost, qty: matQtys[m.name] || 1 }))
@@ -1135,7 +1140,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
       }
     }
     setOwnRate(Math.round((t.baseRate / (t.sizeMult || 1)) * 10000) / 10000);
-    setForm({ ...t.form, rateMode: t.form?.deal ? undefined : "mine" }); // a template keeps the rate it was saved with
+    setForm({ ...quoteOnly(t.form), rateMode: t.form?.deal ? undefined : "mine" }); // a template keeps the rate it was saved with, and starts a new job
 
     const restoredQtys = {};
     const restoredCustomMats = [];
