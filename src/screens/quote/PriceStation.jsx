@@ -11,6 +11,9 @@ const TIERS = [
   { key: "fair", name: "Fair", note: "Your baseline", tone: "mint", star: true },
   { key: "premium", name: "Premium", note: "30% over fair", tone: "pink" },
 ];
+// calcPrice (src/utils/pricing.js) never puts the fair price under $50, an existing rule: small jobs (a word, an image, a sound effect) are rounded up to it.
+// Budget is 80% of that fair price, so at the minimum it comes in under $50, and the page says so.
+const MIN_FAIR = 50;
 
 // The last step: three honest prices, what you keep, and what the price is based on.
 export default function PriceStation({ ctx, onRestart, goTo }) {
@@ -21,8 +24,6 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
   const tier = TIERS.find((t) => t.key === selectedTier);
 
   if (!price) return <p className="qw-small qw-in">Working out your price…</p>;
-  // calcPrice never quotes under $50 (an existing rule). Small jobs (a word, an image, a sound effect) hit it, and then the numbers say nothing about the rate.
-  const minimum = Math.abs(price.fair - 50) < 0.005;
 
   // a price built on no rate is $0: say what is missing instead of showing it
   if (!(baseRate > 0)) {
@@ -38,6 +39,14 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
     );
   }
 
+  // The figures calcPrice worked with, step by step. The ledger further down lays them out, and it stays hidden if they ever disagree with the price shown.
+  const cm = (clients || []).find((c) => c.id === selectedClientId)?.rateMultiplier || 1;
+  const fig = buildInvoiceFigures({ ...form, baseRate, materialsCost, usageTerm: licensing ? form.usageTerm : undefined, exclusive: licensing && !!form.exclusive }, cm);
+  const ledger = Math.abs(fig.totalDue - price.fair) <= 0.01;
+  // The minimum is judged on what the job adds up to before the rounding, so a job that comes to exactly $50 is not called one.
+  const jobTotal = fig.afterClient + fig.platformFeeAmount;
+  const minimum = ledger && jobTotal < MIN_FAIR - 0.005;
+
   return (
     <>
       <div className="qw-in qw-note">
@@ -45,8 +54,8 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
         <span className="qw-paper-lab">Estimated total</span>
         <b className="qw-total" style={{ "--fit": fitFor(money(price[selectedTier]), 7) }} aria-live="polite">{money(price[selectedTier])}</b>
         <span className="qw-paper-small" role="status">You keep about <b>{money(price[selectedTier] * (1 - takeTax / 100))}</b> after a {takeTax}% tax set-aside.</span>
-        <span className="qw-paper-small"><button type="button" className="qw-link" onClick={() => document.getElementById("qw-how-sec")?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" })}>See how it was worked out ↓</button></span>
-        {minimum && <span className="qw-paper-small">This is the $50 minimum quote: the job itself adds up to less, so it is rounded up.</span>}
+        {minimum && <span className="qw-paper-small">The job itself adds up to {rateText(jobTotal)}, so the fair price is rounded up to the ${MIN_FAIR} minimum. Budget takes 20% off that, so it comes in under ${MIN_FAIR}.</span>}
+        {ledger && <span className="qw-paper-small"><button type="button" className="qw-link" onClick={() => document.getElementById("qw-how-sec")?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" })}>See how it was worked out ↓</button></span>}
       </div>
       {price.licenseFrac > 0 && (
         <dl className="qw-split qw-in" aria-label="Price split">
@@ -73,7 +82,7 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
         <button type="button" className="qw-ghost" onClick={onRestart}>Start over</button>
       </div>
       {guest && <p className="qw-small qw-in qw-guestnote">Saving needs a free account. No card needed.</p>}
-      <Breakdown ctx={ctx} licensing={licensing} term={term} noun={noun} percent={percent} />
+      {ledger && <Breakdown ctx={ctx} fig={fig} minimum={minimum} licensing={licensing} term={term} noun={noun} percent={percent} />}
       <ul className="qw-summary qw-in" aria-label="What this price is based on">
         <li className="qw-tone-lilac">{role.name}</li>
         {form.size && sizesOf(model) && <li className="qw-tone-blue">{form.size}</li>}
@@ -96,13 +105,11 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
 
 const first = (t) => String(t || "").split(". ")[0].replace(/\.$/, "") + ".";
 
-/** "How we got this price": every step from your rate to the fair price, with what it means, then how Budget and Premium come from the fair one. */
-function Breakdown({ ctx, licensing, term, noun, percent }) {
-  const { baseRate, clients = [], form, materialsCost, model, price, selectedClientId } = ctx;
+/** "How we got this price": every step from your rate to the fair price, with what it means, then how Budget and Premium come from the fair one.
+ *  fig is the price's own figures (PriceStation only shows this when they match the price, so it never explains a different number from the one shown). */
+function Breakdown({ ctx, fig, minimum, licensing, term, noun, percent }) {
+  const { baseRate, form, model, price } = ctx;
   const [open, setOpen] = useState(true);
-  const cm = clients.find((c) => c.id === selectedClientId)?.rateMultiplier || 1;
-  const fig = buildInvoiceFigures({ ...form, baseRate, materialsCost, usageTerm: licensing ? form.usageTerm : undefined, exclusive: licensing && !!form.exclusive }, cm);
-  if (Math.abs(fig.totalDue - price.fair) > 0.01) return null; // never explain a different number from the one shown
 
   const rows = [];
   const sm = ctx.rate?.sizeMult || 1;
@@ -128,8 +135,7 @@ function Breakdown({ ctx, licensing, term, noun, percent }) {
   times("Saved client's rate", fig.clientMultiplier, "The rate multiplier set on this client");
   times(`Buffer · ${fig.bufferPct}%`, 1 + fig.bufferPct / 100, "Contingency for scope creep and slow payers");
   if (fig.platformFeeAmount > 0) { t += fig.platformFeeAmount; rows.push({ name: `Platform fee · ${fig.platformPct}%`, add: fig.platformFeeAmount, why: "The payment processor's cut, so it does not come out of your fee.", total: t }); }
-  const minimum = t < 50;
-  if (minimum) rows.push({ name: "Minimum quote", why: "This calculator never quotes under $50.", total: 50 });
+  if (minimum) rows.push({ name: "Minimum fair price", why: `The fair price never goes under $${MIN_FAIR}, so a smaller job is rounded up to it.`, total: MIN_FAIR });
   // the price tiles show whole dollars, so the ledger ends on the same figure; when the exact amount has cents it says so (otherwise $801 above would meet $800.80 below)
   const cents = Math.abs(fig.totalDue - Math.round(fig.totalDue)) > 0.004;
 
@@ -152,7 +158,7 @@ function Breakdown({ ctx, licensing, term, noun, percent }) {
             <li className="qw-how-total"><div><b>Fair price</b><small>What you quote if nothing else changes.{cents && ` Worked out to ${rateText(fig.totalDue)}; the prices on this page are shown to the nearest dollar.`}</small></div><div className="qw-how-num"><b>{money(fig.totalDue)}</b></div></li>
           </ol>
           <p className="qw-paper-small">
-            <b>Budget</b> is 80% of fair ({money(price.low)}): for a client with a tight budget, or work you really want to win.
+            <b>Budget</b> is 80% of fair ({money(price.low)}{minimum && `, under the $${MIN_FAIR} minimum`}): for a client with a tight budget, or work you really want to win.
             {" "}<b>Premium</b> is 130% of fair ({money(price.premium)}): for a rush, a difficult client, or when your calendar is full.
           </p>
           {rows.length === 1 && <p className="qw-paper-small">Every setting is at its standard value, so nothing adjusted your rate. Change complexity, client or usage on the earlier steps to see them here.</p>}

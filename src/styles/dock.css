@@ -11,7 +11,7 @@
   position: relative; pointer-events: auto;
   display: flex; align-items: center; gap: 2px; max-width: 100%;
   padding: 6px;
-  background: var(--glass);
+  background: var(--chrome); /* not --glass: by night a cream card scrolling under the glass took the labels down to 2.7:1 (src/styles/tokens.css) */
   -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid rgba(43, 33, 64, 0.1);
   border-radius: 999px;
@@ -62,8 +62,9 @@
 
 @media (max-width: 640px) {
   .lq-dock-item { padding: 0 12px; min-height: 44px; }
-  .lq-dock-has-short .lq-dock-label { display: none; }
   .lq-dock-has-short .lq-dock-short { display: inline; }
+  /* where a short label or an icon stands in, the label stays in the page unseen, so each button keeps its name for screen readers and voice control */
+  :is(.lq-dock-has-short, .lq-dock-has-icons) .lq-dock-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 520px) {
   .lq-dock-inner { max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none; }
@@ -84,13 +85,12 @@
 .lq-dock-has-icons .lq-dock-item { padding: 0 14px; }
 .lq-dock-item .lq-dock-badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
 @media (max-width: 640px) {
-  .lq-dock-has-icons .lq-dock-label { display: none; }
   .lq-dock-has-icons .lq-dock-item { padding: 0; width: 44px; justify-content: center; }
 }
 .lq-dock-sheet {
   position: fixed; z-index: 49; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   min-width: 220px; padding: 8px; display: grid; gap: 2px;
-  background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  background: var(--chrome); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
   border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--sh-3); animation: lqPop .35s var(--ease-out);
 }
 .lq-dock-sheet button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 16px; border: none; border-radius: 16px; background: none; color: var(--ink); font: 600 15px var(--font-body); text-align: left; cursor: pointer; }

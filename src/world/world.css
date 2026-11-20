@@ -358,6 +358,10 @@ textarea.qw-field { min-height: 96px; resize: vertical; }
 /* a guest has no dock at all (App.jsx, GUEST MODE): the bar, its scrim and the page's bottom room drop to the edge, and the top buttons stay */
 :root[data-dock="none"] :is(.qw, .qw-bar, .qw-scrim, .wp) { --qw-dock: 28px; }
 .qw-guestnote { margin-top: 12px; }
+/* a control you tab to scrolls up clear of the step bar and its scrim, not just into the window (WCAG 2.4.11): the page keeps the scrim's own height free at the
+   bottom, calc(var(--qw-dock) + 86px), and + 150px on phones (below). The scrim is the area the bar's fade covers, and the bar sits inside it. */
+.app-wrapper:has(.qw-bar) { scroll-padding-bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
+:root[data-dock="none"] .app-wrapper:has(.qw-bar) { scroll-padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px)); }
 
 /* ───────────── phones ───────────── */
 @media (max-width: 700px) {
@@ -386,6 +390,8 @@ textarea.qw-field { min-height: 96px; resize: vertical; }
   .qw-row--cats .qw-chip { width: 100%; }
   .qw-row--cats .qw-chip-txt b { line-height: 1.2; }
   .qw-scrim { height: calc(var(--qw-dock) + 150px); }
+  .app-wrapper:has(.qw-bar) { scroll-padding-bottom: calc(234px + env(safe-area-inset-bottom, 0px)); }
+  :root[data-dock="none"] .app-wrapper:has(.qw-bar) { scroll-padding-bottom: calc(178px + env(safe-area-inset-bottom, 0px)); }
   .qw-note { padding: 20px 20px 22px; }
   /* three price tiles side by side leave about 70 px for a figure, which fits $144 and not $1,800: on a phone they are full-width rows, name and note on the left, the figure on the right */
   .qw-tiers { flex-direction: column; flex-wrap: nowrap; gap: 12px; width: 100%; }

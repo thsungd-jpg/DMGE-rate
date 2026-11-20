@@ -12,8 +12,10 @@
 
   /* text that sits ON a pastel fill (buttons, active chips): stays dark in both themes */
   --on-fill: #2B2140;
-  /* frosted glass behind chips / dock / readouts */
+  /* frosted glass behind chips / readouts */
   --glass: rgba(255, 251, 244, 0.78);
+  /* the floating chrome (top bar pills, dock, its sheet), which every page scrolls under: the same glass by day */
+  --chrome: var(--glass);
 
   /* lines */
   --line: rgba(43, 33, 64, 0.12);
@@ -67,6 +69,8 @@
   --ink-3: #7F73A8;
 
   --glass: rgba(20, 13, 42, 0.62);
+  /* by night the chrome is almost solid: at the glass's 62% a cream card passing under it took the labels down to 2.7:1; at 90% they keep 7.3:1 over anything */
+  --chrome: rgba(20, 13, 42, 0.9);
   --line: rgba(255, 255, 255, 0.12);
   --line-strong: rgba(255, 255, 255, 0.28);
 
