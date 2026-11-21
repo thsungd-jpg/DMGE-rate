@@ -81,7 +81,7 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
             <textarea id="qw-copybox" className="qw-copybox" ref={boxRef} readOnly rows={manual.split("\n").length} value={manual} />
           </div>
         )}
-        <span className="qw-sr" role="status">{copied ? "Quote copied. Paste it into a message or an email." : ""}</span>
+        <span className="sr-only" role="status">{copied ? "Quote copied. Paste it into a message or an email." : ""}</span>
       </div>
       {price.licenseFrac > 0 && (
         <dl className="qw-split qw-in" aria-label="Price split">

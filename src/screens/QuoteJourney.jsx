@@ -94,11 +94,11 @@ export default function QuoteJourney({ ctx }) {
           <button type="button" className="qw-paperbtn" aria-label="Tutorial" onClick={() => setTab("tutorial")}><IconBook size={17} /><span>Tutorial</span></button>
         </div>
 
-        <p className="qw-sr" role="status" aria-live="polite">{`${undo && at === 0 ? "You started a new quote; Undo is just after the title. " : ""}Step ${at + 1} of ${STATIONS.length}: ${st.name}`}</p>
+        <p className="sr-only" role="status" aria-live="polite">{`${undo && at === 0 ? "You started a new quote; Undo is just after the title. " : ""}Step ${at + 1} of ${STATIONS.length}: ${st.name}`}</p>
 
         <div className="qw-col" ref={stationRef} key={at}>
           <h1 className="qw-title" tabIndex={-1} ref={titleRef}>{st.title}</h1>
-          <p className="qw-hint qw-in">{st.hint}</p>
+          <p className="qw-hint qw-in">{guest && st.id === "who" ? "Say who is paying." : st.hint /* a guest has no saved clients to pick */}</p>
           {/* right after the title in the page, so it is the first thing Tab reaches (the step status above says it to a screen reader) */}
           {undo && at === 0 && (
             <p className="qw-undo qw-in">
@@ -144,9 +144,11 @@ export default function QuoteJourney({ ctx }) {
           {at < LAST && <Go icon={<IconArrowRight size={19} />} onClick={() => go(at + 1)}>{at === LAST - 1 ? <><span className="qw-opt">Get my price</span><span className="qw-opt-phone">Price</span></> : "Next"}</Go>}
           {/* the last step's way forward is Save, in the same place Next was, so it never sits below the fold (a guest's opens the free-account dialog) */}
           {at === LAST && price && baseRate > 0 && (
-            <Go tone={saved ? "mint" : "pink"} icon={saved ? <IconCheck size={19} /> : null} onClick={handleSave}>
+            // once saved, the same press opens Jobs: pressing "Saved" again used to file the quote a second time, with the next invoice number
+            <Go tone={saved ? "mint" : "pink"} icon={saved ? <IconCheck size={19} /> : null} onClick={saved && !guest ? () => setTab("history") : handleSave}
+              aria-label={saved && !guest ? "Saved to Jobs. Open Jobs" : undefined}>
               {guest ? <><span className="qw-opt">Save this quote</span><span className="qw-opt-phone">Save</span></>
-                : saved ? <><span className="qw-opt">Saved to Jobs</span><span className="qw-opt-phone">Saved</span></>
+                : saved ? <><span className="qw-opt">Saved · Open Jobs</span><span className="qw-opt-phone">Saved</span></>
                 : <><span className="qw-opt">Save to Jobs</span><span className="qw-opt-phone">Save</span></>}
             </Go>
           )}

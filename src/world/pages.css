@@ -6,13 +6,12 @@
 
 .wp { position: relative; z-index: 1; }
 
-/* ── on the scene: title, eyebrow, subtitle, section titles ── */
+/* ── on the scene: title, subtitle, section titles ── */
 .wp .kit-screen { max-width: max(720px, 61.8vw); margin: 0; padding-left: clamp(18px, 7vw, 112px); padding-right: clamp(16px, 4vw, 40px); }
 .wp .kit-screen--wide { max-width: 1280px; }
 .wp .kit-title { font: 400 clamp(44px, 4.7vw, 68px)/1 "Modak", "Titan One", var(--font-display), sans-serif; letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; color: var(--qw-title); text-shadow: 0 4px 40px rgba(5, 3, 13, .55); }
 :root[data-theme="light"] .wp .kit-title { text-shadow: none; }
 .wp .kit-title em { font-style: normal; letter-spacing: .01em; color: var(--qw-accent); }
-.wp .kit-eyebrow { color: var(--qw-label); font-size: var(--fs-1); font-weight: 800; }
 .wp .kit-sub { color: var(--qw-copy); font-size: clamp(var(--fs-3), 1.42vw, var(--fs-5)); line-height: 1.6; }
 .wp .kit-head { margin-bottom: var(--s5); }
 .wp .kit-title { margin-bottom: 0; }
@@ -75,10 +74,10 @@
 /* plans and insights need room for their grids */
 .wp-pricing .kit-screen, .wp-analytics .kit-screen { max-width: 1200px; }
 /* figures and card headings on every screen use the playful face; it is wider and heavier than the serif they were tuned for, so ease the tracking and the largest sizes */
-.wp :is(.jb-client, .jb-money, .cli-card-stats b, .cli-card-h, .cli-form-h, .plans-manage-text h2, .plan-name, .plan-amount, .cmp-head, .cmp-val, .kit-row-aside, .kit-empty h3, .tpl-base b) { letter-spacing: -.005em; }
+.wp :is(.jb-client, .jb-money, .cli-card-stats b, .cli-card-h, .cli-form-h, .plans-manage-text h2, .plan-name, .plan-amount, .cmp-head, .cmp-val, .kit-row-aside, .kit-empty :is(h2, h3), .tpl-base b) { letter-spacing: -.005em; }
 .wp .jb-money { font-size: clamp(28px, 3.6vw, 42px); }
 .wp .plan-amount { font-size: clamp(44px, 4.6vw, 56px); }
-.wp .kit-empty h3 { font-size: clamp(22px, 2.6vw, 30px); }
+.wp .kit-empty :is(h2, h3) { font-size: clamp(22px, 2.6vw, 30px); }
 .wp .kit-stat-value { white-space: nowrap; font-size: clamp(26px, 3vw, 40px); letter-spacing: -.01em; }
 
 @media (max-width: 700px) {

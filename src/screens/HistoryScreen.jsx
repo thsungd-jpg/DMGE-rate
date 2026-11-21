@@ -99,7 +99,6 @@ export default function HistoryScreen({ ctx }) {
   return (
     <Screen
       className="jb-screen"
-      eyebrow="Quotes & invoices"
       title={<>Your <em>jobs</em></>}
       subtitle="Every quote you have saved, with its invoice and payment status. Open one to edit the invoice and email it."
       actions={headerActions}
@@ -150,7 +149,7 @@ export default function HistoryScreen({ ctx }) {
             </div>
           )}
 
-          <p className="jb-sr" role="status">{visible.length} {visible.length === 1 ? "job" : "jobs"} shown</p>
+          <p className="sr-only" role="status">{visible.length} {visible.length === 1 ? "job" : "jobs"} shown</p>
 
           {visible.length > 0 ? (
             <ul className="jb-list">

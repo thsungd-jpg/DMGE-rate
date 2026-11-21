@@ -112,7 +112,6 @@
 .qw-lab { margin: 0; font: 800 var(--fs-1)/1.2 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--qw-label); }
 .qw-small { margin: 0; max-width: 34em; font: 500 var(--fs-2)/1.6 var(--font-body); color: var(--qw-copy); }
 .qw-row { display: flex; flex-wrap: wrap; gap: var(--s3); max-width: 100%; }
-.qw-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ───────────── controls: little paper pieces ───────────── */
 :where(.qw) :is(button, input, textarea) { font: inherit; } /* zero weight, so every piece's own font wins */
@@ -349,6 +348,9 @@ textarea.qw-field { min-height: 96px; resize: vertical; }
   background: linear-gradient(to top, var(--qw-sky) 56%, color-mix(in srgb, var(--qw-sky) 0%, transparent)); }
 /* on a wide screen the bar only spans the column of controls, so the scrim fades out to the right and leaves the scene's art clear */
 @media (min-width: 901px) { .qw-scrim { -webkit-mask-image: linear-gradient(to right, #000 52%, transparent 78%); mask-image: linear-gradient(to right, #000 52%, transparent 78%); } }
+/* off a phone the scrim is short (170 px), so at 56% the gaps in the bar's own row (beside Back, between the dots) let the next piece of the page show through
+   as a ghost; solid up to the bar's middle, then the fade */
+@media (min-width: 701px) { .qw-scrim { background: linear-gradient(to top, var(--qw-sky) 68%, color-mix(in srgb, var(--qw-sky) 0%, transparent)); } }
 .qw-bar { transition: bottom .45s var(--ease-out); position: fixed; z-index: 35; left: clamp(20px, 7vw, 112px); bottom: calc(var(--qw-dock) + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 14px; }
 .qw-rail { display: flex; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .qw-stop { display: inline-flex; align-items: center; gap: 8px; height: 44px; min-width: 38px; padding: 0 9px; border: 0; background: none; cursor: pointer; color: var(--qw-label); -webkit-tap-highlight-color: transparent;

@@ -20,7 +20,6 @@ export default function PricingPage({ currentTier, onSelectPlan, onBack }) {
 
   return (
     <Screen
-      eyebrow="Plans"
       title={<>Pick the plan that <em>fits your work</em></>}
       subtitle="Start free and upgrade when your client list or invoice days outgrow it. Change or cancel any time."
       actions={

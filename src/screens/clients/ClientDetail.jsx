@@ -25,7 +25,6 @@ export default function ClientDetail({ client, jobs, onBack, onEdit, onUse, onDe
     <Screen
       key="detail"
       className="cli-view"
-      eyebrow="Client"
       title={title}
       actions={
         <PBtn color="var(--paper)" className="lq-btn--neutral" onClick={onBack}>
@@ -53,6 +52,7 @@ export default function ClientDetail({ client, jobs, onBack, onEdit, onUse, onDe
           {sorted.length === 0 ? (
             <Card>
               <EmptyState
+                level={3}
                 icon={<IconJobs size={28} />}
                 title="No quotes yet"
                 body="Quotes you build for this client will show up here with their status and price."

@@ -16,7 +16,6 @@ export default function TutorialPage({ onBack }) {
 
   return (
     <Screen
-      eyebrow="Guide"
       title={<>How it <em>works</em></>}
       subtitle="From your craft to a polished invoice: seven short steps on the Quote page, then Jobs. It takes a minute to learn and a few taps to use."
       actions={

@@ -35,7 +35,7 @@ export function Desc({ d, selected, tone = "butter" }) {
   return (
     <>
       <p className={`qw-desc qw-tone-${tone}`} aria-hidden="true">{shown && <><b>{shown.name}</b> {shown.text}</>}</p>
-      <span className="qw-sr" role="status" aria-live="polite">{selected ? `${selected.name}. ${selected.text}` : ""}</span>
+      <span className="sr-only" role="status" aria-live="polite">{selected ? `${selected.name}. ${selected.text}` : ""}</span>
     </>
   );
 }

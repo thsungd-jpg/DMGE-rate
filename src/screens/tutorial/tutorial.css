@@ -4,15 +4,18 @@
 .tut-formula { margin-bottom: clamp(20px, 3vw, 32px); }
 .tut-formula-title { margin: 0 0 14px; font: 700 12px/1 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
 .tut-eq { display: flex; align-items: stretch; justify-content: center; flex-wrap: wrap; gap: 10px clamp(8px, 1.6vw, 18px); }
-.tut-term { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; flex: 1 1 130px; max-width: 220px; padding: 14px 18px; text-align: center; border-radius: var(--r-md); background: var(--paper); border: 1px solid var(--line); }
+/* the terms are written on the card, not boxed inside it (only the result is a piece); each is wide enough for its word at full size ("Multipliers" is
+   163 px at 28 px), so where four do not fit in a row the sum wraps between terms, never inside a word */
+.tut-term { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; flex: 1 1 196px; max-width: 240px; padding: 10px 6px; text-align: center; }
 .tut-term small { font: 700 11px/1.2 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
 .tut-term b { font: 400 clamp(22px, 2.4vw, 28px)/1.05 var(--font-display); letter-spacing: -0.01em; }
-.tut-term--result { background: linear-gradient(135deg, var(--pink-soft), var(--blue-soft)); border-color: var(--line-strong); }
+.tut-term--result { padding: 14px 18px; border-radius: var(--r-md); background: linear-gradient(135deg, var(--pink-soft), var(--blue-soft)); border: 1px solid var(--line-strong); }
 .tut-term--result b { font-style: italic; }
 .tut-op { align-self: center; flex: none; font: 400 28px/1 var(--font-display); color: var(--ink-2); }
 @media (max-width: 559px) {
   .tut-eq { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 4px; }
-  .tut-term { max-width: none; flex: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; text-align: left; }
+  .tut-term { max-width: none; flex: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px; text-align: left; }
+  .tut-term--result { padding: 12px 16px; }
   .tut-op { align-self: center; font-size: 22px; line-height: 1; }
 }
 
@@ -33,7 +36,8 @@
 .tut-step-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
 .tut-step-title { margin: 0; font: 400 clamp(32px, 4vw, 48px)/1 var(--font-display); letter-spacing: -0.025em; }
 .tut-step-body { margin: 12px 0 0; font-size: clamp(15px, 1.4vw, 17px); line-height: 1.55; color: var(--ink); max-width: 34em; }
-.tut-step-tip { margin: 14px 0 0; padding: 10px 14px; display: inline-block; font-size: 14px; font-weight: 600; line-height: 1.4; border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--line); color: var(--ink); }
+/* the tip is a line on the card under a dashed rule, like the rows of the price note, not a box inside the box */
+.tut-step-tip { margin: 16px 0 0; padding: 12px 0 0; max-width: 34em; font-size: 15px; font-weight: 700; line-height: 1.45; border-top: 1px dashed var(--line-strong); color: var(--ink); }
 
 /* ── illustrations (decorative) ───────────────────────────── */
 .tut-step-art { min-width: 0; }
@@ -58,12 +62,12 @@
 .tut-opt { padding: 8px 12px; border-radius: 999px; font: 600 13px/1 var(--font-body); color: var(--ink-2); background: var(--paper); border: 1px solid var(--line); }
 .tut-opt.is-on { color: var(--on-fill); background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 60%), var(--butter); border-color: var(--line-strong); box-shadow: var(--sh-1); animation: tutPulse 2.8s ease-in-out infinite; animation-delay: var(--d, 0s); }
 
-/* 3. prices */
-.tut-art--prices { padding-bottom: 18px; }
-.tut-bars { display: flex; align-items: flex-end; justify-content: center; gap: clamp(12px, 3vw, 26px); }
+/* 3. prices: sized by the frame they are drawn in (container units), not the window, so the three bars fit the narrow column beside the text too */
+.tut-art--prices { padding-bottom: 18px; container-type: inline-size; }
+.tut-bars { display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 5cqi, 26px); }
 .tut-bar-col { display: flex; flex-direction: column; align-items: center; gap: 8px; animation: tutFloat 4.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
-.tut-bar-amount { font: 400 26px/1 var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
-.tut-bar { display: block; width: clamp(56px, 12vw, 76px); border-radius: 18px 18px 8px 8px; border: 1px solid var(--line-strong); box-shadow: var(--sh-1); transform-origin: bottom; animation: tutGrow 0.9s var(--ease-out) both; animation-delay: 0.3s; }
+.tut-bar-amount { font: 400 clamp(19px, 9cqi, 26px)/1 var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
+.tut-bar { display: block; width: clamp(44px, 20cqi, 76px); border-radius: 18px 18px 8px 8px; border: 1px solid var(--line-strong); box-shadow: var(--sh-1); transform-origin: bottom; animation: tutGrow 0.9s var(--ease-out) both; animation-delay: 0.3s; }
 .tut-bar--blue { background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 70%), var(--blue); }
 .tut-bar--mint { background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 70%), var(--mint); }
 .tut-bar--pink { background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 70%), var(--pink); }

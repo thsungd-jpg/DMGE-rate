@@ -32,10 +32,10 @@ export default function FeatureTable({ currentTier }) {
   return (
     <Card pad="none" className="cmp-card">
       <table className="cmp">
-        <caption className="plan-sr">Feature comparison across the Free, Pro and Agency plans</caption>
+        <caption className="sr-only">Feature comparison across the Free, Pro and Agency plans</caption>
         <thead>
           <tr>
-            <th scope="col" className="cmp-corner"><span className="plan-sr">Feature</span></th>
+            <th scope="col" className="cmp-corner"><span className="sr-only">Feature</span></th>
             {PLAN_ORDER.map((k) => {
               const Icon = ICON[k];
               return (

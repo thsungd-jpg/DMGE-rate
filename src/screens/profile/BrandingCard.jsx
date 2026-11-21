@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { PBtn, PInput } from "../../components/ui";
 import { Field } from "../../components/kit";
 import { IconDownload, IconLock, IconUpload, IconVisual } from "../../icons";
@@ -45,7 +45,9 @@ function ColorField({ id, label, value, fallback, onChange }) {
   );
 }
 
-export default function BrandingCard({ profile, userTier, currentUser, setProfile, saveProfile, handleLogoUpload, setTab }) {
+export default function BrandingCard({ profile, userTier, currentUser, setProfile, saveProfile, handleLogoUpload, setTab, notify }) {
+  const latest = useRef(profile); // Undo puts the colors back on the profile as it is then (a name typed since stays)
+  latest.current = profile;
   const [logoError, setLogoError] = useState("");
   const branding = profile.branding || {};
   const unlocked = canWhiteLabel(userTier);
@@ -84,12 +86,16 @@ export default function BrandingCard({ profile, userTier, currentUser, setProfil
     e.target.value = ""; // lets the same file be picked again after removing it
   };
 
+  // straight away, with Undo in the notice (no confirm box over the page): the colors are the only thing it changes
   const resetTheme = () => {
-    const confirmReset = window.confirm("Reset your colors to the DMGE look? Your name and logo stay.");
-    if (confirmReset) {
-      const p = { ...profile, branding: { ...profile.branding, bgColor: "", surfaceColor: "", textColor: "", accentColor: "", overrideThemes: true } };
-      setProfile(p); saveProfile(p, userTier, currentUser);
-    }
+    const b = profile.branding || {};
+    const was = { bgColor: b.bgColor, surfaceColor: b.surfaceColor, textColor: b.textColor, accentColor: b.accentColor, overrideThemes: b.overrideThemes };
+    const p = { ...profile, branding: { ...b, bgColor: "", surfaceColor: "", textColor: "", accentColor: "", overrideThemes: true } };
+    setProfile(p); saveProfile(p, userTier, currentUser);
+    notify?.({
+      text: "Your colors are back to the DMGE look. Your name and logo stayed.",
+      action: { label: "Undo", run: () => { const cur = latest.current; const q = { ...cur, branding: { ...cur.branding, ...was } }; setProfile(q); saveProfile(q, userTier, currentUser); } },
+    });
   };
 
   const downloadConfig = () => {

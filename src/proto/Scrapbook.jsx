@@ -385,6 +385,16 @@ export default function Scrapbook() {
 
   useEffect(() => { try { localStorage.setItem(LAST_KEY, saying); } catch { /* ignore */ } }, [saying]);
 
+  // the landing is night whatever the app's theme, so a phone's browser bar is too (by day it stayed cream above the black page); the app's own colour
+  // comes back when the landing goes
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return undefined;
+    const was = meta.getAttribute("content");
+    meta.setAttribute("content", "#05030D");
+    return () => meta.setAttribute("content", was);
+  }, []);
+
   // click: ink splat at the pointer
   const splat = (e) => {
     const r = root.current.getBoundingClientRect();
@@ -429,7 +439,7 @@ export default function Scrapbook() {
           <p className="sb-hint">Scroll to start</p>
           <p className="sb-message">
             {/* read as one sentence (the words on screen are separate pieces, hidden from screen readers); a name on a plain <p> is not read by all of them */}
-            <span className="sb-sr">{plain(SAYINGS[saying].join(" "))}</span>
+            <span className="sr-only">{plain(SAYINGS[saying].join(" "))}</span>
             {SAYINGS[saying].map((line, li) => (
               <span key={li} className="sb-ln">
                 {wordsOf(line).flatMap((w, i) => [i ? " " : null, <span key={i} className="sb-word" aria-hidden="true">{w.accent ? <em>{w.text}</em> : w.text}</span>])}
@@ -498,7 +508,7 @@ export default function Scrapbook() {
       <div className="sb-afterdim" aria-hidden="true" />
       <div className="sb-bloom" aria-hidden="true" />
       {/* the dive's way out: hidden (and out of the tab order) until a dive starts; the still version has no dive */}
-      {!still && <button type="button" className="sb-diveskip" ref={skipBtn} onClick={() => skipRef.current?.()}>Skip<span className="sb-sr"> to pricing</span></button>}
+      {!still && <button type="button" className="sb-diveskip" ref={skipBtn} onClick={() => skipRef.current?.()}>Skip<span className="sr-only"> to pricing</span></button>}
     </div>
   );
 }

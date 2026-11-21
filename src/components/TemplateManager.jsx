@@ -62,7 +62,6 @@ export default function TemplateManager({ templates, onUseTemplate, onDeleteTemp
       <Screen
         key="edit"
         className="tpl-view"
-        eyebrow="Template"
         title={<>Edit <em>template</em></>}
         subtitle={`${editing.role} · ${editing.model}`}
         actions={
@@ -80,7 +79,6 @@ export default function TemplateManager({ templates, onUseTemplate, onDeleteTemp
     <Screen
       key="list"
       className="tpl-view"
-      eyebrow="Saved setups"
       title={<>Your <em>templates</em></>}
       subtitle="Reusable quote setups. Open one on the Quote page and adjust from there."
       actions={templates.length > 0 ? (

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback, Suspense } from "react";
 import rolesData from "./processed_roles.json";
 import { buildRoleData } from "./data/allRoles";
 import { withCustomCrafts, addCraft, removeCraft, craftPayload, CUSTOM_FIELD } from "./utils/customCrafts";
@@ -11,6 +11,7 @@ import Auth from "./components/Auth";
 import { Mark } from "./components/Brand";
 import { devMock } from "./dev/mock";
 import { AppTopBar, AppDock } from "./app/AppChrome";
+import Notice from "./app/Notice";
 import GuestAccount from "./app/GuestAccount";
 import { playCalculate, playSave, playEmail, playGlow, isMuted, toggleMuted } from "./utils/sfx";
 import { TIERS, loadSubscription, canAddTemplate, canExportCSV, canViewAnalytics, canExportPDF, canWhiteLabel, getJobsWithinWindow, canCloudSync } from "./utils/subscription";
@@ -403,6 +404,18 @@ export default function App() {
   const [price, setPrice] = useState(null);
   const [selectedTier, setSelectedTier] = useState("fair");
   const [saved, setSaved] = useState(false);
+  const savingRef = useRef(false); // a second press while a save is on its way must not file the quote twice
+  // One message under the top bar (src/app/Notice.jsx) instead of the browser's alert and confirm boxes: a save or a delete that failed, a new version.
+  const [notice, setNotice] = useState(null);
+  const notify = useCallback((n) => setNotice({ id: Date.now(), ...n }), []);
+  const closeNotice = useCallback(() => setNotice(null), []);
+  // a new version of the app is waiting (main.jsx, the service worker): say so here, with Reload, instead of a confirm box over the page
+  useEffect(() => {
+    const show = () => notify({ text: "A new version of DMGE is ready.", action: { label: "Reload", run: () => window.__dmgeUpdate?.() } });
+    if (window.__dmgeUpdate) show();
+    window.addEventListener("dmge:update", show);
+    return () => window.removeEventListener("dmge:update", show);
+  }, [notify]);
   const [tab, setTab] = useState((devMock && devMock.tab) || "calc");
   const [jobStatusFilter, setJobStatusFilter] = useState("all");
   const [resetKey, setResetKey] = useState(0);
@@ -463,7 +476,7 @@ export default function App() {
     const file = e.target.files[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
-      alert("That logo file is too large. Please use an image under 2MB.");
+      notify({ tone: "error", text: "That image is over 2 MB. Choose a smaller PNG, SVG or JPG." });
       return;
     }
     const reader = new FileReader();
@@ -865,6 +878,8 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
       setAccountAsk("save");
       return;
     }
+    if (savingRef.current) return;
+    savingRef.current = true;
     try {
       // If we're editing an existing job, preserve its invoice details
       const isEdit = !!form.id;
@@ -893,6 +908,10 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
       setTimeout(() => setTab("history"), 500);
     } catch (e) {
       console.error("handleSave Error:", e);
+      // it used to fail in silence: the quote is still on the page, so say so and offer the same press again
+      notify({ tone: "error", text: "This quote didn't save. Check your connection, then try again.", action: { label: "Try again", run: handleSave } });
+    } finally {
+      savingRef.current = false;
     }
   }
   async function handleDeleteJob(id) {
@@ -904,7 +923,6 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
   const confirmDelete = async () => {
     if (!deleteTarget.id) return;
     const { type, id } = deleteTarget;
-    console.log(`[App.jsx] CONFIRMING DELETE: ${type} ID: ${id}`);
 
     try {
       if (type === "job") {
@@ -918,10 +936,9 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
         const updated = await deleteTemplateFromStorage(id, userTier, currentUser);
         setTemplates(updated);
       }
-      console.log(`[App.jsx] ${type} deleted successfully.`);
     } catch (err) {
       console.error(`[App.jsx] Error deleting ${type}:`, err);
-      alert(`Failed to delete ${type}. Please try again.`);
+      notify({ tone: "error", text: `That ${type} wasn't deleted. Check your connection and try again.` });
     } finally {
       setShowDeleteModal(false);
       setDeleteTarget({ type: null, id: null, label: "" });
@@ -931,7 +948,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     const restored = craftsWith(j);
     const data = restored ? withCustomCrafts(BASE_DATA, restored) : ALL_DATA;
     if (!j.category || !data[j.category]) {
-      alert("Could not find the category for this job.");
+      notify({ tone: "error", text: `This job's field${j.category ? ` (${j.category})` : ""} isn't in the app, so it can't open on the Quote page.` });
       return;
     }
     if (restored) saveCrafts(restored);
@@ -1019,7 +1036,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
       try {
         await redirectToBillingPortal();
       } catch (e) {
-        alert(e.message || "Could not open billing portal.");
+        notify({ tone: "error", text: `The billing page didn't open. ${e.message || "Try again in a moment."}` });
       }
       return;
     }
@@ -1027,7 +1044,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
       if (subscription?.stripe_customer_id) {
         handlePlanSelect("portal"); // Redirect to portal for downgrades
       } else {
-        alert("You are already on the free plan.");
+        notify({ text: "You're already on the Free plan." });
       }
       return;
     }
@@ -1048,7 +1065,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
   }
 
   async function resetAppData() {
-    if (!confirm("This will permanently delete all local jobs, clients and templates. Are you sure?")) return;
+    // the Danger zone has already asked, on the page (ProfileScreen)
 
     // Clear localStorage
     const keys = ['rateapp_jobs', 'rateapp_profile', 'rateapp_clients', 'rateapp_templates'];
@@ -1287,6 +1304,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
 
   // Everything the extracted screens need, in one bag (see src/screens/*).
   const ctx = {
+    notify,
     ALL_DATA,
     addCustomCraft,
     addPdfCount,
@@ -1441,6 +1459,7 @@ return (
         baseRateHasCents={baseRateHasCents}
         onBaseRateChange={(n) => { setOwnRate(Math.round((n / (rate.sizeMult || 1)) * 10000) / 10000); setForm((f) => ({ ...f, rateMode: "mine", deal: undefined })); setPrice(null); }}
       />
+      <Notice notice={notice} onClose={closeNotice} />
 
       {/* the page itself: the one main landmark, between the top bar (header) and the dock (nav) */}
       <main className="app-wrapper" style={{

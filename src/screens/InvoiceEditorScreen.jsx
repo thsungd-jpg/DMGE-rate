@@ -53,7 +53,6 @@ export default function InvoiceEditorScreen({ ctx }) {
     return (
       <Screen
         className="iv-screen"
-        eyebrow="Invoice"
         title={<>Invoice <em>editor</em></>}
         actions={backBtn}
       >
@@ -73,7 +72,6 @@ export default function InvoiceEditorScreen({ ctx }) {
     <Screen
       wide
       className="iv-screen"
-      eyebrow="Invoice"
       title={<>Invoice <em>editor</em></>}
       subtitle="Change anything on the sheet, then email it as a PDF. What you see here is what your client gets."
       actions={backBtn}

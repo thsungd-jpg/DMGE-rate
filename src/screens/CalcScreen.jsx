@@ -63,7 +63,6 @@ export default function CalcScreen({ ctx }) {
 
   return (
     <Screen
-      eyebrow="Quote"
       title={<>Price this <em>job.</em></>}
       subtitle="Pick the work, say who it is for, and get three honest prices. Save the one you quote."
       actions={

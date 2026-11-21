@@ -23,7 +23,7 @@ export default function AnalyticsScreen({ ctx }) {
 
   if (!unlocked) {
     return (
-      <Screen eyebrow="Analytics" title={title} subtitle="Totals, trends and payment status for the work you quote.">
+      <Screen title={title} subtitle="Totals, trends and payment status for the work you quote.">
         <Card pad="sm" className="ins-lock">
           <EmptyState
             icon={<IconLock size={28} />}
@@ -52,7 +52,6 @@ export default function AnalyticsScreen({ ctx }) {
 
   return (
     <Screen
-      eyebrow="Analytics"
       title={title}
       subtitle="Totals, trends and payment status for the work you quote."
       actions={windowedJobs.length > 0 && <PBtn small color="var(--paper)" className="lq-btn--neutral" onClick={() => setTab("calc")}><IconPlus size={16} /> New quote</PBtn>}

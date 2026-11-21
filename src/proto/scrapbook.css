@@ -40,7 +40,7 @@ html.lenis, html.lenis body { height: auto; }
   text-shadow: 0 1px 2px rgba(5, 3, 13, .9), 0 2px 16px rgba(5, 3, 13, .7); animation: sbHintIn 1s cubic-bezier(.25, .46, .45, .94) .9s backwards; }
 /* The hint is near-white with a lilac glow, and the glow (not the text, which would dip below the old brightness) slowly breathes once it has arrived. Both
    animations end at the first scroll (.sb-scrolled below), so the scroll timeline fades it out as before. */
-.sb-hint { position: fixed; left: 50%; bottom: 3.5vh; transform: translateX(-50%); white-space: nowrap; /* left: 50% leaves it half the screen to wrap in */ font: 600 15px/1 "DM Sans"; letter-spacing: .24em; text-transform: uppercase; color: rgba(246, 240, 255, .96); z-index: 3;
+.sb-hint { position: fixed; left: 50%; bottom: 3.5vh; transform: translateX(-50%); white-space: nowrap; /* left: 50% leaves it half the screen to wrap in */ font: 800 15px/1 "Nunito", sans-serif; letter-spacing: .24em; text-transform: uppercase; color: rgba(246, 240, 255, .96); z-index: 3;
   text-shadow: 0 0 2px rgba(5, 3, 13, .8), 0 0 14px rgba(199, 184, 255, .8), 0 0 32px rgba(199, 184, 255, .45);
   animation: sbHintIn 1s cubic-bezier(.25, .46, .45, .94) 1.3s backwards, sbHintBreathe 4.6s ease-in-out 2.3s infinite; }
 @keyframes sbHintBreathe { 50% { text-shadow: 0 0 2px rgba(5, 3, 13, .8), 0 0 8px rgba(199, 184, 255, .35), 0 0 18px rgba(199, 184, 255, .15); } }
@@ -54,10 +54,10 @@ html.lenis, html.lenis body { height: auto; }
 .sb-free { margin-top: 18px; font: 700 15px/1.4 "Nunito", "DM Sans", sans-serif; color: #E7DEFA; }
 .sb-cta h2 { font: 400 clamp(36px, 5vw, 72px)/1 "Titan One", sans-serif; margin-bottom: 22px; text-shadow: 0 4px 30px rgba(5,3,13,.7); }
 .sb-cta em { font-style: italic; }
-.sb-btn { display: inline-block; padding: 18px 36px; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 55%), var(--butter); color: #2B2140; font: 700 17px "DM Sans"; text-decoration: none;
+.sb-btn { display: inline-block; padding: 18px 36px; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 55%), var(--butter); color: #2B2140; font: 400 18px "Titan One", sans-serif; letter-spacing: .01em; text-decoration: none;
   box-shadow: 0 6px 0 #D9B74A, 0 18px 24px -8px rgba(0,0,0,.6); transition: transform .15s; }
 .sb-btn:hover { transform: translateY(-2px) rotate(-1deg); } .sb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #D9B74A; }
-.sb-hud { position: fixed; left: 28px; bottom: 24px; display: flex; gap: 18px; font: 500 12px "DM Sans"; letter-spacing: .18em; text-transform: uppercase; color: var(--lilac); z-index: 5; font-variant-numeric: tabular-nums; }
+.sb-hud { position: fixed; left: 28px; bottom: 24px; display: flex; gap: 18px; font: 700 12px "Nunito", sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--lilac); z-index: 5; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .sb-hud { left: 16px; gap: 10px; font-size: 10px; letter-spacing: .12em; } } /* on a phone the counter would run into the centred hint */
 
 /* click ink splat */
@@ -117,7 +117,6 @@ html.lenis, html.lenis body { height: auto; }
    takes the focus, so Enter or Space skips too. Hidden, and out of the tab order, the rest of the time. */
 .sb-diveskip { position: fixed; right: clamp(16px, 4vw, 40px); bottom: calc(clamp(18px, 4vh, 36px) + env(safe-area-inset-bottom, 0px)); z-index: 22; padding: 0 22px; cursor: pointer;
   opacity: 0; visibility: hidden; }
-.sb-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* a screen taller than wide: the film fills it (Scrapbook.jsx sizes it), so no soft edges; the words sit at the foot on a dark wash; the button never wraps */
 .sb-portrait .sb-reveal { -webkit-mask-image: none; mask-image: none; }

@@ -63,14 +63,19 @@
 }
 .prof-btn-danger:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--danger) 16%, var(--danger-soft)); }
 .prof-btn-danger:active { transform: translateY(1px) scale(0.98); }
+/* Reset all app data asks on the page, under its row (ProfileScreen) */
+.prof-ask { display: grid; gap: 14px; margin-top: 18px; padding-top: 18px; border-top: 1px dashed color-mix(in srgb, var(--danger) 45%, transparent); }
+.prof-ask p { margin: 0; max-width: 36em; font-size: 15px; line-height: 1.5; color: var(--ink); }
+.prof-ask-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 .prof-signout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 4px 8px; }
 .prof-signout p { margin: 0; font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
 .prof-signout strong { color: var(--ink); }
 
 /* plan usage */
-.prof-usage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 12px; margin-bottom: 24px; }
-.prof-usage { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); }
+/* figures written on the card under a thin rule, not tiles inside it */
+.prof-usage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 18px 24px; margin-bottom: 24px; }
+.prof-usage { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 .prof-usage-label { font: 700 11px/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
 .prof-usage-value { font: 400 28px/1 var(--font-display); font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
 .prof-usage-value span { font: 500 14px var(--font-body); color: var(--ink-2); }
@@ -128,7 +133,7 @@
 .prof-preview-card > .prof-preview-accent { width: 30%; height: 10px; opacity: 1; margin-top: 4px; }
 
 /* base-rate finder */
-.rf-result { margin-top: 24px; padding: 20px; border-radius: 20px; background: var(--mint-soft); border: 1px solid var(--line); display: grid; gap: 16px; }
+.rf-result { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 16px; } /* on the card under a rule, like the rows above it; the big figure carries it */
 .rf-rate { display: flex; flex-direction: column; gap: 4px; }
 .rf-rate span { font: 700 11px/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
 .rf-rate b { font: 400 clamp(48px, 7vw, 72px)/0.95 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }

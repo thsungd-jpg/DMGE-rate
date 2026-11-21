@@ -53,7 +53,7 @@ export default function PlanCard({ tierKey, cycle, currentTier, onSelectPlan, in
               </Pill>
             </div>
             <p className="plan-was">
-              <span className="plan-sr">Regular price </span>
+              <span className="sr-only">Regular price </span>
               <s>${listPrice(tierKey, cycle)}/{per}</s>
             </p>
             <p className="plan-now">

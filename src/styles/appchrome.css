@@ -8,6 +8,13 @@
   pointer-events: none;
 }
 .app-topbar > * { pointer-events: auto; }
+/* The page scrolls up under the bar's pills: a short fade of the page's own sky behind them, so a line of text never shows between two pills. On a wide
+   screen only over the column of content (as the step bar's scrim does at the bottom), so the scene's art stays clear. */
+.app-topbar { --topfade: rgba(255, 246, 232, .94); }
+:root[data-theme="dark"] .app-topbar { --topfade: rgba(5, 3, 13, .9); }
+.app-topbar::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 22px); z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, var(--topfade) 45%, transparent); }
+@media (min-width: 901px) { .app-topbar::before { -webkit-mask-image: linear-gradient(to right, #000 52%, transparent 78%); mask-image: linear-gradient(to right, #000 52%, transparent 78%); } }
 /* Keyboard focus never lands under the fixed chrome (WCAG 2.4.11). The page is main.app-wrapper (it scrolls; the document does not), so a control you tab to scrolls
    clear of the top bar's pills (12 + 44 + 12 px, plus a little air) and the dock's room (84 px, as --qw-dock). The Quote page adds its step bar (src/world/world.css). */
 .app-wrapper { scroll-padding: calc(76px + env(safe-area-inset-top, 0px)) 0 calc(84px + env(safe-area-inset-bottom, 0px)); }
@@ -58,3 +65,20 @@
 .app-brand--own { display: inline-flex; align-items: center; gap: 10px; max-width: min(46vw, 320px); min-width: 0; overflow: hidden; } /* it shrinks before the controls do */
 .app-brand-logo { display: block; height: 28px; width: auto; max-width: 96px; min-width: 0; flex-shrink: 1; object-fit: contain; border-radius: 6px; }
 .app-brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 16px/1 var(--font-body); letter-spacing: .01em; color: var(--ink); }
+
+/* Notices (src/app/Notice.jsx): one paper piece just under the top bar, in the world's cream and ink by day and by night, like the Quote page's notes.
+   It sits under the bar's pills and over the page, never over the step bar or the dock, so it covers nothing you are about to press. */
+.app-notice-region { position: fixed; z-index: 60; top: calc(68px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); pointer-events: none; }
+.app-notice { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; border-radius: 20px;
+  background: var(--qw-piece, #FFF4E0); color: var(--qw-ink, #2B2140); box-shadow: 0 3px 0 rgba(43, 33, 64, .22), 0 18px 30px -12px rgba(5, 3, 13, .55);
+  font: 700 15px/1.4 var(--font-body); animation: appNoticeIn .32s var(--ease-out) both; }
+.app-notice p { flex: 1; min-width: 0; margin: 0; padding: 7px 0; }
+.app-notice--error { padding-left: 14px; }
+.app-notice--error > svg { flex: none; color: #AE2C63; } /* the day accent: 5.6:1 on the cream */
+.app-notice-act { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px; cursor: pointer; color: #2B2140; font: 800 15px var(--font-body);
+  background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 60%), var(--butter); box-shadow: 0 2px 0 rgba(43, 33, 64, .25); }
+.app-notice-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 14px; background: transparent; color: #5B5170; cursor: pointer; }
+.app-notice-x:hover { background: rgba(43, 33, 64, .08); color: #2B2140; }
+.app-notice button:focus-visible { outline: 3px solid #2B2140; outline-offset: 2px; }
+@keyframes appNoticeIn { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .app-notice { animation: none; } }

@@ -192,7 +192,7 @@ export function AppDock({ tab, setTab, canViewInsights, onLockedInsights, jobCou
         <div className={`lq-dock-sheet${tabBar ? " lq-dock-sheet--tabbar" : ""}`} ref={sheetRef} id={SHEET_ID} role="group" aria-label="More">
           {sheetItems.map((s) => (
             <button key={s.id} type="button" aria-current={tab === s.id ? "page" : undefined} onClick={() => select(s.id)}>
-              {s.icon} <span>{s.label}</span>{s.tag && <span className="lq-dock-sheet-tag">{s.tag}<span className="lq-dock-sr"> plan</span></span>}
+              {s.icon} <span>{s.label}</span>{s.tag && <span className="lq-dock-sheet-tag">{s.tag}<span className="sr-only"> plan</span></span>}
             </button>
           ))}
           <button type="button" onClick={onSignOut}><IconLogout size={19} /> <span>Sign out</span></button>

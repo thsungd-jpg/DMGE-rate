@@ -105,7 +105,6 @@
 }
 /* a place your plan does not open yet (Insights): the plan that does, in that plan's colour */
 .lq-dock-sheet-tag { margin-left: auto; padding: 3px 9px; border-radius: 999px; font: 700 11px/1.2 var(--font-body); letter-spacing: 0.03em; color: var(--on-fill); background: var(--lilac); }
-.lq-dock-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* auto-hide: the dock slides off the bottom; a small handle stays so it can always be found (touch, keyboard) */
 .lq-dock-wrap .lq-dock { transition: transform .45s var(--ease-out), opacity .3s; }

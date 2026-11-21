@@ -47,6 +47,7 @@ export const IconBigMoney = ({ size = 28, color = "currentColor" }) => <IconMone
 export const IconLock = (p) => (<Icon {...p}><rect x="5" y="10.500" width="14" height="9.500" rx="2.500" /><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" /></Icon>);
 export const IconCheck = (p) => (<Icon {...p}><path d="M5 12.500l4.500 4.500L19 7.500" /></Icon>);
 export const IconCross = (p) => (<Icon {...p}><path d="M6 6l12 12M18 6L6 18" /></Icon>);
+export const IconAlert = (p) => (<Icon {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7.500v5.300" /><path d="M12 16.400h.01" /></Icon>);
 export const IconPending = (p) => (<Icon {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Icon>);
 export const IconInProgress = (p) => (<Icon {...p}><path d="M6 3.500h12M6 20.500h12" /><path d="M7 3.500c0 4 3 5 5 8.500-2 3.500-5 4.500-5 8.500M17 3.500c0 4-3 5-5 8.500 2 3.500 5 4.500 5 8.500" /></Icon>);
 export const IconUpload = (p) => (<Icon {...p}><path d="M12 16V5" /><path d="M7 9.500l5-5 5 5" /><path d="M4.500 15v3.500a1.500 1.500 0 0 0 1.500 1.500h12a1.500 1.500 0 0 0 1.500-1.500V15" /></Icon>);

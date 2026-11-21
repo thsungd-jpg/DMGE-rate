@@ -61,7 +61,7 @@ export default function CraftStation({ ctx }) {
   return (
     <>
       <div className="qw-in qw-group qw-group--search">
-        <label className="qw-sr" htmlFor="qw-craft-search">Search every craft</label>
+        <label className="sr-only" htmlFor="qw-craft-search">Search every craft</label>
         <div className="qw-search">
           <IconSearch size={21} />
           <input
@@ -71,7 +71,7 @@ export default function CraftStation({ ctx }) {
           />
           {query && <button type="button" className="qw-search-x" aria-label="Clear search" onClick={() => { setQuery(""); inputRef.current?.focus(); }}>×</button>}
         </div>
-        <p className="qw-sr" id="qw-craft-status" role="status" aria-live="polite">{q ? (found.length ? `${found.length} ${found.length === 1 ? "craft matches" : "crafts match"}` : "No crafts match") : ""}</p>
+        <p className="sr-only" id="qw-craft-status" role="status" aria-live="polite">{q ? (found.length ? `${found.length} ${found.length === 1 ? "craft matches" : "crafts match"}` : "No crafts match") : ""}</p>
         <p className="qw-picked">
           <span>Quoting for</span> <b>{role.name}</b> <i>{prettyCategory(category)}</i>
         </p>

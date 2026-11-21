@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { PBtn, PInput, PStepper } from "../components/ui";
 import { Screen, Field } from "../components/kit";
 import { IconDelete, IconJobs, IconLogout, IconProfile } from "../icons";
@@ -36,6 +36,7 @@ export default function ProfileScreen({ ctx }) {
     currentUser,
     handleLogoUpload,
     handlePlanSelect,
+    notify,
     profile,
     resetAppData,
     saveProfile,
@@ -45,6 +46,9 @@ export default function ProfileScreen({ ctx }) {
     todayPdfCount,
     userTier,
   } = ctx;
+  const [askReset, setAskReset] = useState(false);
+  const resetBtn = useRef(null), askBox = useRef(null);
+  useEffect(() => { if (askReset) askBox.current?.querySelector("[data-keep]")?.focus(); }, [askReset]);
 
   // Every field saves as you type, exactly as before: set the profile, then persist it.
   const update = (patch) => {
@@ -55,7 +59,6 @@ export default function ProfileScreen({ ctx }) {
 
   return (
     <Screen
-      eyebrow="Settings"
       title={<>Your <em>profile</em></>}
       subtitle="Your details, invoice defaults and plan. Changes save as you type."
     >
@@ -148,7 +151,7 @@ export default function ProfileScreen({ ctx }) {
           <BrandingCard
             profile={profile} userTier={userTier} currentUser={currentUser}
             setProfile={setProfile} saveProfile={saveProfile}
-            handleLogoUpload={handleLogoUpload} setTab={setTab}
+            handleLogoUpload={handleLogoUpload} setTab={setTab} notify={notify}
           />
 
           {/* PLAN */}
@@ -161,8 +164,18 @@ export default function ProfileScreen({ ctx }) {
           <SettingsCard id="danger" danger iconTone="danger" icon={<IconDelete size={22} />} title="Danger zone" description="These actions cannot be undone.">
             <div className="prof-row">
               <p className="prof-row-text"><strong>Reset all app data</strong>Clears your jobs, clients, templates and profile settings from this device, then signs you out.</p>
-              <button type="button" className="prof-btn-danger" onClick={resetAppData}>Reset all app data</button>
+              <button type="button" className="prof-btn-danger" ref={resetBtn} aria-expanded={askReset} aria-controls="prof-reset-ask" onClick={() => setAskReset(true)}>Reset all app data</button>
             </div>
+            {/* asked here, on the page, instead of in the browser's confirm box; "Keep my data" takes the focus, so Enter does no harm */}
+            {askReset && (
+              <div className="prof-ask" id="prof-reset-ask" ref={askBox} role="group" aria-labelledby="prof-reset-q">
+                <p id="prof-reset-q"><strong>Delete everything on this device?</strong> Every job, client and template here goes, with your settings, and you are signed out. This can't be undone.</p>
+                <div className="prof-ask-acts">
+                  <button type="button" className="prof-btn-danger" onClick={resetAppData}>Delete everything</button>
+                  <PBtn small color="var(--paper)" className="lq-btn--neutral" data-keep onClick={() => { setAskReset(false); resetBtn.current?.focus(); }}>Keep my data</PBtn>
+                </div>
+              </div>
+            )}
           </SettingsCard>
 
           <div className="prof-signout">

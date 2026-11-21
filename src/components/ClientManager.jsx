@@ -139,7 +139,6 @@ export default function ClientManager({ clients, jobs, tier, onClientLimitReache
       <Screen
         key="form"
         className="cli-view"
-        eyebrow={isNew ? "New client" : "Edit client"}
         title={isNew ? <>Add a <em>client</em></> : <>Edit <em>client</em></>}
         subtitle={isNew ? "Save their details once, then quote them in a tap." : undefined}
         actions={
@@ -172,7 +171,6 @@ export default function ClientManager({ clients, jobs, tier, onClientLimitReache
     <Screen
       key="list"
       className="cli-view cli-list"
-      eyebrow="Your people"
       title={<>Your <em>clients</em></>}
       subtitle="Contact details, rate multipliers and quote history for everyone you work with."
       actions={

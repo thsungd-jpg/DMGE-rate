@@ -4,15 +4,14 @@ import "../styles/kit.css";
 // Screen kit: the shared building blocks every in-app screen uses, so they feel like one product.
 // Sizing is px/clamp (never rem) so it is independent of the legacy root font-size.
 
-/** Page container + editorial header. `title` may contain <em> for an italic accent word. */
-export function Screen({ eyebrow, title, subtitle, actions, children, wide = false, className = "" }) {
+/** Page container + header. `title` may contain <em> for the accent word. No small label above the title: the title says where you are. */
+export function Screen({ title, subtitle, actions, children, wide = false, className = "" }) {
   return (
     <section className={"kit-screen " + (wide ? "kit-screen--wide " : "") + className}>
-      {(title || eyebrow) && (
+      {title && (
         <header className="kit-head">
           <div className="kit-head-text">
-            {eyebrow && <p className="kit-eyebrow">{eyebrow}</p>}
-            {title && <h1 className="kit-title">{title}</h1>}
+            <h1 className="kit-title">{title}</h1>
             {subtitle && <p className="kit-sub">{subtitle}</p>}
           </div>
           {actions && <div className="kit-head-actions">{actions}</div>}
@@ -76,11 +75,12 @@ export function Field({ label, hint, error, children, htmlFor }) {
 }
 
 /** Empty state with an optional call to action. */
-export function EmptyState({ icon, title, body, action }) {
+export function EmptyState({ icon, title, body, action, level = 2 }) {
+  const H = `h${level}`; // straight under the page title: h2; under a section's own heading (a client's quotes): h3
   return (
     <div className="kit-empty">
       {icon && <div className="kit-empty-icon">{icon}</div>}
-      <h3>{title}</h3>
+      <H>{title}</H>
       {body && <p>{body}</p>}
       {action}
     </div>

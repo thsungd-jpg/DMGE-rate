@@ -41,7 +41,7 @@ export default function JobCard({ job: j, client, ctx, actions, pdfLocked, pick 
         {pick && (
           <label className="jb-pick">
             <input type="checkbox" checked={pick.checked} onChange={pick.onChange} />
-            <span className="jb-sr">Select {label} to send its invoice</span>
+            <span className="sr-only">Select {label} to send its invoice</span>
           </label>
         )}
         <p className="jb-ref">
@@ -61,7 +61,7 @@ export default function JobCard({ job: j, client, ctx, actions, pdfLocked, pick 
 
       <div className="jb-body">
         <div className="jb-info">
-          <h3 className="jb-client">{title}</h3>
+          <h2 className="jb-client">{title}</h2>
           <p className="jb-role">{subtitle}</p>
           {j.notes ? <p className="jb-notes">{j.notes}</p> : null}
         </div>

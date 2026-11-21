@@ -7,7 +7,7 @@ import { clientMods, hasLicensing, usageRightsMods, usageTermMods } from "../../
 // Step 4: who is paying. Step 5: how the work will be used.
 
 export function WhoStation({ ctx }) {
-  const { clients, form, selectedClientId, set, setForm, setPrice, setSelectedClientId } = ctx;
+  const { clients, form, guest, selectedClientId, set, setForm, setPrice, setSelectedClientId } = ctx;
   const [d, peek] = useDescribe();
   return (
     <>
@@ -15,7 +15,15 @@ export function WhoStation({ ctx }) {
         <Row>{Object.entries(clientMods).map(([k, v]) => <Chip key={k} tone="blue" on={form.clientType === k} sub={`×${v}`} onClick={() => set("clientType")(form.clientType === k ? null : k)} {...peek({ name: k, text: CLIENT[k] })}>{k}</Chip>)}</Row>
         <Desc d={d} selected={form.clientType ? { name: form.clientType, text: CLIENT[form.clientType] } : NOT_SET} tone="blue" />
       </Group></div>
-      <div className="qw-in"><Group label="Quote for" hint="A saved client brings their own rate multiplier and preferences.">
+      {/* saved clients need an account, so a guest is not offered a list of none; with no clients yet the step says where they come from instead of a
+          one-line menu ("No saved client" and nothing else) */}
+      {!guest && clients.length === 0 && (
+        <div className="qw-in"><div className="qw-group">
+          <p className="qw-lab">Quote for</p>
+          <p className="qw-small">No saved clients yet. Add one in Clients and it appears here, with its own rate multiplier and preferences.</p>
+        </div></div>
+      )}
+      {!guest && clients.length > 0 && <div className="qw-in"><Group label="Quote for" hint="A saved client brings their own rate multiplier and preferences.">
         <PSelect
           label="Quote for"
           value={selectedClientId}
@@ -28,7 +36,7 @@ export function WhoStation({ ctx }) {
           options={[{ label: "No saved client", value: "" }, ...clients.map((c) => ({ label: `${c.name} (${c.rateMultiplier}x)`, value: c.id }))]}
           iconType="none"
         />
-      </Group></div>
+      </Group></div>}
     </>
   );
 }
