@@ -2,13 +2,16 @@ import React from "react";
 import { Chip, Desc, Group, Row, useDescribe } from "../../world/controls";
 import { CLIENT, EXCLUSIVITY, NOT_SET, TERM, USAGE } from "./describe";
 import { PSelect } from "../../components/ui";
-import { clientMods, hasLicensing, usageRightsMods, usageTermMods } from "../../utils/pricing";
+import { clientAdjustment, clientMods, hasLicensing, usageRightsMods, usageTermMods } from "../../utils/pricing";
 
 // Step 4: who is paying. Step 5: how the work will be used.
 
 export function WhoStation({ ctx }) {
   const { clients, form, guest, selectedClientId, set, setForm, setPrice, setSelectedClientId } = ctx;
   const [d, peek] = useDescribe();
+  // a saved client with its own rate is priced by that rate, in place of the client type's; the step says so beside the types
+  const picked = clients.find((c) => c.id === selectedClientId);
+  const own = picked ? clientAdjustment(form.clientType, picked.rateMultiplier) : null;
   return (
     <>
       <div className="qw-in"><Group label="Client type">
@@ -23,7 +26,7 @@ export function WhoStation({ ctx }) {
           <p className="qw-small">No saved clients yet. Add one in Clients and it appears here, with its own rate multiplier and preferences.</p>
         </div></div>
       )}
-      {!guest && clients.length > 0 && <div className="qw-in"><Group label="Quote for" hint="A saved client brings their own rate multiplier and preferences.">
+      {!guest && clients.length > 0 && <div className="qw-in"><Group label="Quote for" hint="A saved client brings their preferences, and their own rate if they have one.">
         <PSelect
           label="Quote for"
           value={selectedClientId}
@@ -33,9 +36,10 @@ export function WhoStation({ ctx }) {
             if (c) setForm((f) => ({ ...f, complexity: c.preferredComplexity, usage: c.preferredUsageRights, clientType: c.preferredClientType }));
             setPrice(null);
           }}
-          options={[{ label: "No saved client", value: "" }, ...clients.map((c) => ({ label: `${c.name} (${c.rateMultiplier}x)`, value: c.id }))]}
+          options={[{ label: "No saved client", value: "" }, ...clients.map((c) => ({ label: `${c.name} (×${+clientAdjustment(c.preferredClientType, c.rateMultiplier).mult.toFixed(2)})`, value: c.id }))]}
           iconType="none"
         />
+        {own?.own && <p className="qw-small" role="status">{picked.name} has their own rate, ×{+own.mult.toFixed(2)}, so it is used in place of the client type's.</p>}
       </Group></div>}
     </>
   );

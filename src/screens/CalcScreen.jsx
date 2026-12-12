@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { MatChip, OptionGrid, PBtn, PCollapsible, PInput, PSelect, PStepper } from "../components/ui";
 import { Screen, Card, Pill, Field, Segmented, IconBtn } from "../components/kit";
-import { clientMods, complexityMods, hasLicensing, usageRightsMods, usageTermMods, EXCLUSIVITY_MOD } from "../utils/pricing";
+import { clientAdjustment, clientMods, complexityMods, hasLicensing, usageRightsMods, usageTermMods, EXCLUSIVITY_MOD } from "../utils/pricing";
 import { IconStar, IconCheck, IconVolume, IconVolumeOff, IconBook, IconPlus, IconCopy } from "../icons";
 import "./calc.css";
 
@@ -89,7 +89,7 @@ export default function CalcScreen({ ctx }) {
                   if (c) setForm((f) => ({ ...f, complexity: c.preferredComplexity, usage: c.preferredUsageRights, clientType: c.preferredClientType }));
                   setPrice(null);
                 }}
-                options={[{ label: "No saved client", value: "" }, ...clients.map((c) => ({ label: `${c.name} (${c.rateMultiplier}x)`, value: c.id }))]}
+                options={[{ label: "No saved client", value: "" }, ...clients.map((c) => ({ label: `${c.name} (×${+clientAdjustment(c.preferredClientType, c.rateMultiplier).mult.toFixed(2)})`, value: c.id }))]}
                 iconType="none"
                 style={{ marginBottom: 0 }}
               />
