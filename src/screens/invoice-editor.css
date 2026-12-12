@@ -36,12 +36,29 @@
 .iv-nojob { margin-top: 8px; }
 
 /* ── sheet ──────────────────────────────────────────────────── */
-.iv-sheet { --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; --iv-pad: clamp(16px, 4vw, 48px); position: relative; overflow: hidden; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--sh-2); font-family: var(--font-body); }
+/* The sheet is the invoice itself, so it is paper by night as by day, in the PDF's own colours (the --iv-* values come from invoiceTheme(), set by
+   DMGEInvoiceEditor.jsx), and it keeps the invoice's type (Instrument Serif, DM Sans, DM Mono) on a page whose chrome uses the world's faces. */
+.iv-sheet {
+  color-scheme: light;
+  --font-display: "Instrument Serif", "Iowan Old Style", "Times New Roman", Georgia, serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --paper: var(--iv-page, #FFF6E8);
+  --ink: var(--iv-ink, #2B2140); --ink-2: var(--iv-ink-2, #5B5170); --ink-3: #8A809E; --on-fill: #2B2140;
+  --glass: rgba(255, 251, 244, .78);
+  --line: rgba(43, 33, 64, .12); --line-strong: rgba(43, 33, 64, .28);
+  --pink-soft: #FFD3E6; --pink-deep: #AE2C63; --blue-soft: #D2E8FF; --blue-deep: #2A63BB; --mint-soft: #D3F8E6; --mint-deep: #167A55;
+  --butter-soft: #FFF5C4; --butter-deep: #8A6300; --danger: #B3263F; --danger-soft: #FFD6DD;
+  --sh-2: 0 2px 4px rgba(43, 33, 64, .08), 0 16px 32px -14px rgba(43, 33, 64, .22);
+  --iv-pad: clamp(16px, 4vw, 48px);
+  position: relative; overflow: hidden; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--sh-2); font-family: var(--font-body);
+}
 .iv-sheet *, .iv-sheet *::before, .iv-sheet *::after { box-sizing: border-box; }
-.iv-sheet-bar { height: 6px; background: linear-gradient(90deg, var(--pink), var(--butter), var(--mint), var(--blue)); }
+.iv-sheet ::selection { background: var(--butter); color: #2B2140; }
+.iv-sheet-bar { height: 6px; background: var(--iv-band, linear-gradient(90deg, var(--pink), var(--butter), var(--mint), var(--blue))); }
 .iv-sheet section, .iv-sheet .iv-top { padding-left: var(--iv-pad); padding-right: var(--iv-pad); }
 
-.iv-label { display: block; margin: 0 0 8px; font: 700 11px/1.2 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
+.iv-label { display: block; margin: 0 0 8px; font: 700 11px/1.2 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--iv-label, var(--ink-2)); } /* the PDF's label colour */
 .iv-label--section { margin-bottom: 14px; }
 
 /* header */
@@ -64,7 +81,7 @@
 
 /* editable fields: dashed underline at rest, tint on hover, solid ring on focus */
 .iv-sheet .iv-input { display: block; width: 100%; min-height: 0; margin: 0; padding: 8px 10px; border: 1px solid transparent; border-bottom: 1px dashed var(--line-strong); border-radius: 8px 8px 0 0; background: transparent; color: var(--ink); font: 400 15px/1.5 var(--font-body); resize: none; overflow: hidden; outline: none; -webkit-appearance: none; appearance: none; transition: background 0.2s, border-color 0.2s, box-shadow 0.2s; }
-.iv-sheet .iv-input::placeholder { color: var(--ink-3); }
+.iv-sheet .iv-input::placeholder { color: var(--ink-2); font-style: italic; opacity: 1; } /* readable (6.9:1), and told apart from what was typed by the italic */
 .iv-sheet .iv-input:hover:not(:focus) { background: color-mix(in srgb, var(--blue) 16%, transparent); border-bottom-color: var(--ink-2); }
 .iv-sheet .iv-input:focus, .iv-sheet .iv-input:focus-visible { outline: none; border: 1px solid var(--blue-deep); border-radius: 10px; background: color-mix(in srgb, var(--blue) 14%, var(--paper)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 40%, transparent); }
 .iv-sheet .iv-input--mono { font: 500 14px/1.5 var(--font-mono); }
@@ -137,3 +154,18 @@
   .iv-cell-label { display: block; }
   .iv-trow { flex-wrap: wrap; }
 }
+
+/* ── on the scene (the page is in the scrapbook world: App gives it .wp, src/world/pages.css dresses the kit) ── */
+/* the sheet is a paper piece taped onto the scene: no hairline, the world's lip and drop shadow, a strip of tape on its top edge */
+.wp .iv-sheet-wrap { position: relative; }
+.wp .iv-sheet { border: 0; box-shadow: 0 4px 0 var(--qw-lip), 0 26px 38px -18px var(--qw-drop); }
+.wp .iv-sheet-wrap::before { content: ""; position: absolute; top: -9px; left: clamp(28px, 9%, 72px); z-index: 2; width: 78px; height: 19px; border-radius: 2px;
+  background: rgba(255, 233, 138, .9); transform: rotate(-3deg); pointer-events: none; }
+/* the send panel's title in the world's heading face (the sheet keeps the serif) */
+.wp .iv-send-title { font: 400 clamp(24px, 2.6vw, 30px)/1.05 "Titan One", "Nunito", system-ui, sans-serif; letter-spacing: .01em; text-transform: uppercase; }
+.wp .iv-send-title em { font-style: normal; color: var(--pink-deep); }
+/* focus on the cream sheet: its fields keep their own ring; its buttons get an ink outline (the scene's butter one does not show on paper) */
+.wp .iv-sheet :is(button, a, [tabindex]):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.wp .iv-sheet .iv-input:focus-visible { outline: none; }
+.wp .iv-sheet .iv-input::placeholder { color: var(--ink-2); }
+

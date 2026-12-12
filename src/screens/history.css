@@ -122,10 +122,10 @@
 .bs-note { margin: 0; font: 500 13.5px/1.5 var(--font-body); color: var(--ink-2); }
 /* on a phone or a short screen the dialog scrolls, so its actions stay in a bar at the foot: Send is never below the fold (the bar runs edge to edge over the dialog's own padding) */
 @media (max-width: 559px), (max-height: 760px) {
-  .lq-box:has(.bs) { padding-bottom: 0; } /* a sticky bar sticks to the scroller's content box, so the bar supplies the bottom spacing itself */
-  .bs .mdl-actions { position: sticky; bottom: 0; z-index: 2;
-    margin: 0 calc(-1 * clamp(14px, 2vw, 22px)); padding: 12px clamp(14px, 2vw, 22px) clamp(14px, 2vw, 22px);
-    background: var(--lq-bg, var(--paper)); border-top: 1px solid var(--line); }
+  .lq-overlay > .lq-dialog:has(.bs) { padding-bottom: 0; } /* the bar supplies the note's bottom spacing itself */
+  .bs .mdl-actions { position: sticky; bottom: calc(-1 * var(--ov-pad-y, 0px)); z-index: 2; /* the overlay scrolls (src/world/dialogs.css): the bar rides its bottom edge, over the overlay's own padding */
+    margin: 0 calc(-1 * var(--dlg-pad, 22px)); padding: 12px var(--dlg-pad, 22px) var(--dlg-pad, 22px);
+    background: var(--lq-bg, var(--paper)); border-top: 1px solid var(--line); border-radius: 0 0 26px 26px; }
 }
 @media (max-width: 559px) {
   .bs .mdl-actions { flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 10px; }

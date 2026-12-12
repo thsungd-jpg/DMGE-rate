@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { IconEdit, IconCross } from "../icons";
 import { PALETTE as P } from "../styles/palette";
 import { fill, textOn, edge, halo } from "../styles/tone";
+import "../world/dialogs.css"; // PModal's look: a cream paper note in the scrapbook world
 
 // ─────────────────────────────────────────────
 // SORBET INK PRIMITIVES
@@ -99,20 +100,13 @@ export function PModal({ isOpen, onClose, title, children }) {
   }, [isOpen]);
 
   if (!isOpen) return null;
+  // the look (a cream paper note on the dimmed scene; the overlay scrolls when the note is taller than the screen) is in src/world/dialogs.css
   return (
     <div className="modal-overlay lq-overlay" ref={overlayRef}>
-      <PBox
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={typeof title === "string" ? undefined : titleId}
-        aria-label={typeof title === "string" ? title : undefined}
-        tabIndex={-1}
-        style={{ maxWidth: "min(700px, calc(100vw - 16px))", width: "100%", maxHeight: "95vh", overflowY: "auto", boxShadow: "var(--sh-3)" }}
-        bg="var(--paper)"
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 24 }}>
-          <div className="lq-modal-title" id={titleId}>{title}</div>
-          <PBtn small color="var(--pink)" onClick={onClose} aria-label="Close" data-modal-close="" style={{ minWidth: 44, minHeight: 44, padding: "7px 12px" }}><IconCross size={16} /></PBtn>
+      <PBox role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="lq-dialog" bg="var(--paper)">
+        <div className="lq-dialog-head">
+          <h2 className="lq-modal-title" id={titleId}>{title}</h2>
+          <PBtn small color="var(--pink)" className="lq-dialog-close" onClick={onClose} aria-label="Close" data-modal-close=""><IconCross size={16} /></PBtn>
         </div>
         {children}
       </PBox>

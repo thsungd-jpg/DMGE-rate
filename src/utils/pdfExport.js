@@ -2,15 +2,6 @@
 const loadHtml2pdf = () => import('html2pdf.js').then((m) => m.default || m);
 import { buildInvoiceFigures } from './pricing';
 import { buildInvoiceItems } from './invoiceItems';
-import markUrl from '../assets/brand/mark-256.png';
-
-// The DMGE mark as a data URI so the PDF renderer never depends on a network or cache fetch.
-async function markDataUrl() {
-  try {
-    const blob = await (await fetch(markUrl)).blob();
-    return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
-  } catch { return null; }
-}
 
 // ──────────────────────────────────────────────────────────────────────────
 // "Sorbet Ink" invoice — pastel candy-ink on warm cream.
@@ -96,6 +87,10 @@ const brandHex = (v) => {
   const hex = `#${h.toLowerCase()}`;
   return LEGACY_BRAND_COLORS.has(hex) ? null : hex;
 };
+
+/** The invoice's colours (page, paper, ink, labels, the band), from an Agency's brand colours when they read well on paper, else Sorbet Ink. The editable
+ * sheet on screen (src/components/DMGEInvoiceEditor.jsx) uses the same set, so what you see is what is printed. */
+export const invoiceTheme = (branding) => buildTheme(branding || {});
 
 function buildTheme(branding = {}) {
   const t = {
@@ -219,12 +214,7 @@ function brandLockup(brand, t, size = 'lg') {
   if (brand.name) {
     return `<div style="font-family:${F.display};font-weight:400;font-size:${lg ? 36 : 21}px;line-height:1.05;letter-spacing:-0.01em;color:${t.ink};">${esc(brand.name)}</div>`;
   }
-  const markImg = brand.mark ? `<img src="${esc(brand.mark.src)}" alt="" style="display:block;width:${lg ? 46 : 28}px;height:${lg ? 46 : 28}px;object-fit:contain;" />` : '';
-  return `<div style="display:flex;align-items:center;gap:${lg ? 12 : 8}px;">
-    ${markImg}
-    <div style="font-family:${F.display};font-weight:400;font-size:${lg ? 40 : 23}px;line-height:1;letter-spacing:0.03em;color:${t.ink};">DMGE</div>
-    <div style="font-family:${F.body};font-weight:700;font-size:${lg ? 9.5 : 8.5}px;letter-spacing:0.16em;text-transform:uppercase;color:${t.ink};background:${t.paper};border-radius:999px;padding:${lg ? '5px 10px' : '4px 8px'};">Rate System</div>
-  </div>`;
+  return '';
 }
 
 // Big, centered logo at the top of page 1 (no banner behind it).
@@ -239,8 +229,7 @@ function heroLogo(brand, t) {
   if (brand.name) {
     return `<div style="font-family:${F.display};font-weight:400;font-size:52px;line-height:1.05;letter-spacing:-0.01em;text-align:center;color:${t.ink};">${esc(brand.name)}</div>`;
   }
-  const mark = brand.mark ? `<img src="${esc(brand.mark.src)}" alt="" style="display:block;width:160px;height:160px;object-fit:contain;margin:0 auto;" />` : '';
-  return `<div style="text-align:center;">${mark}<div style="margin-top:${mark ? 8 : 0}px;font-family:${F.display};font-weight:400;font-size:34px;line-height:1;letter-spacing:0.04em;color:${t.ink};">DMGE</div></div>`;
+  return '';
 }
 
 function heroHTML(d, t) {
@@ -251,9 +240,10 @@ function heroHTML(d, t) {
       <div style="font-family:${F.body};font-weight:700;font-size:11px;line-height:1;letter-spacing:0.12em;text-transform:uppercase;color:${t.ink};">${esc(d.status)}</div>
     </div>`;
   })() : '';
+  const hero = heroLogo(d.brand, t);
   return `<div style="padding:46px ${SIDE}px 0;">
-    <div style="display:flex;justify-content:center;">${heroLogo(d.brand, t)}</div>
-    <div style="margin-top:34px;display:flex;align-items:flex-end;justify-content:space-between;">
+    ${hero ? `<div style="display:flex;justify-content:center;">${hero}</div>` : ''}
+    <div style="margin-top:${hero ? 34 : 0}px;display:flex;align-items:flex-end;justify-content:space-between;">
       <div style="font-family:${F.display};font-weight:400;font-size:62px;line-height:0.86;letter-spacing:-0.03em;font-style:italic;color:${t.ink};">Invoice</div>
       <div style="text-align:right;max-width:300px;">
         <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">${pill}</div>
@@ -365,12 +355,13 @@ function contHeaderHTML(d, t) {
 }
 
 function footerHTML(d, t, n, total) {
+  const right = [d.brand.madeWith ? 'Made with DMGE' : '', total > 1 ? `Page ${n} of ${total}` : ''].filter(Boolean).join(' · ');
   return `<div style="position:absolute;left:${SIDE}px;right:${SIDE}px;bottom:30px;border-top:1px solid ${rgba(t.ink, 0.12)};padding-top:14px;display:flex;align-items:center;justify-content:space-between;">
     <div style="display:flex;align-items:center;gap:6px;">
       ${t.dots.map(c => `<div style="width:8px;height:8px;border-radius:50%;background:${c};"></div>`).join('')}
-      <div style="margin-left:6px;font-family:${F.body};font-weight:500;font-size:11px;line-height:1;color:${t.ink2};">${esc(d.brand.name || 'DMGE Rate System')}</div>
+      ${d.brand.name ? `<div style="margin-left:6px;font-family:${F.body};font-weight:500;font-size:11px;line-height:1;color:${t.ink2};">${esc(d.brand.name)}</div>` : ''}
     </div>
-    ${total > 1 ? `<div style="font-family:${F.body};font-weight:500;font-size:11px;line-height:1;color:${t.ink2};">Page ${n} of ${total}</div>` : ''}
+    ${right ? `<div style="font-family:${F.body};font-weight:500;font-size:11px;line-height:1;color:${t.ink2};">${right}</div>` : ''}
   </div>`;
 }
 
@@ -403,17 +394,19 @@ function paginate(units, rowUnits, closingH, limit) {
   return pages;
 }
 
-export async function generateInvoicePDF(job, profile, clients = [], catData = null, returnBase64 = false, editorData = null, payUrl = null) {
+// `opts.whiteLabel`: an Agency invoice, which carries no "Made with DMGE" line.
+export async function generateInvoicePDF(job, profile, clients = [], catData = null, returnBase64 = false, editorData = null, payUrl = null, opts = {}) {
   profile = profile || {};
   const client = clients.find(c => c.id === job.clientId) || { name: 'Valued Client', email: '', phone: '' };
   const theme = buildTheme(profile.branding || {});
 
   // ── Normalise both code paths into one data shape ───────────────────────
+  // The invoice is headed by whoever sends it: their logo (Agency) or their name, as typed on the sheet; else their business name, else their own name.
   const logo = await loadLogo(profile.branding?.logoBase64 || profile.logoUrl);
-  const name = (profile.branding?.companyName || '').trim();
-  // No custom logo and no brand name: show the DMGE mark instead of bare text.
-  const mark = !logo && !name ? await loadLogo(await markDataUrl()) : null;
-  const brand = { logo, name, mark };
+  const sender = editorData
+    ? String(editorData.fromName || '').trim()
+    : String(profile.branding?.companyName || '').trim() || String(profile.companyName || '').trim() || String(profile.name || '').trim();
+  const brand = { logo, name: sender, madeWith: !opts.whiteLabel };
   let d;
   let items;
 
@@ -437,7 +430,7 @@ export async function generateInvoicePDF(job, profile, clients = [], catData = n
   } else {
     const clientMultiplier = client.rateMultiplier || 1.0;
     const fig = buildInvoiceFigures(job, clientMultiplier);
-    const companyName = profile.branding?.companyName || profile.companyName || profile.name || 'Freelancer';
+    const companyName = sender || 'Freelancer';
     items = buildInvoiceItems(job).map((i) => ({ desc: i.desc, note: i.note, qty: i.qty, rate: i.rate, amount: i.amount }));
     d = {
       brand,

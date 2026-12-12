@@ -1,8 +1,8 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Mark } from "./Brand";
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { IconCross, IconEdit, IconPlus } from "../icons";
 import { normalizeStatus } from "../screens/history/statusModel";
 import { buildInvoiceItems as buildItems } from "../utils/invoiceItems";
+import { invoiceTheme } from "../utils/pdfExport";
 import "../screens/invoice-editor.css";
 
 // Editable invoice sheet. It owns `invoiceData` and reports { ...invoiceData, subtotal, taxAmount, totalDue } to
@@ -93,7 +93,7 @@ export default function DMGEInvoiceEditor({ job, profile, clients, onUpdate, whi
     issuedDate: job.invoiceDate ? new Date(job.invoiceDate).toLocaleDateString() : new Date().toLocaleDateString(),
     dueDate: job.dueDate ? new Date(job.dueDate).toLocaleDateString() : new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toLocaleDateString(),
     status: STATUS_FROM_JOB[normalizeStatus(job)],
-    fromName: (profile.branding?.companyName || "").trim() || profile.companyName || profile.name || "DMGE Rate System",
+    fromName: (profile.branding?.companyName || "").trim() || profile.companyName || profile.name || "", // whoever sends it: their business, else their own name
     fromAddress: [profile.companyAddress, profile.companyEmail, profile.companyPhone].filter(Boolean).join("\n")
       || "Your street address\nCity, State ZIP\nyou@example.com\n+1 (000) 000-0000",
     toName: client.name || "Client name / company",
@@ -184,20 +184,23 @@ export default function DMGEInvoiceEditor({ job, profile, clients, onUpdate, whi
   };
 
   const branding = profile.branding || {};
-  const brandName = (branding.companyName || "").trim() || "DMGE Rate System";
-  const whiteLabelBrand = whiteLabel && !!((branding.companyName || "").trim() || branding.logoBase64); // an Agency invoice with their brand carries no DMGE line
+  const sender = String(invoiceData.fromName || "").trim(); // the sheet is headed by whoever sends it (their logo on Agency), as the PDF is
   const onlyOne = invoiceData.items.length <= 1;
+  // the PDF's own colours (src/utils/pdfExport.js): cream paper in both themes, an Agency's brand colours when they read well on paper
+  const paper = useMemo(() => {
+    const t = invoiceTheme(branding);
+    return { "--iv-page": t.page, "--iv-ink": t.ink, "--iv-ink-2": t.ink2, "--iv-label": t.labelText, "--iv-band": `linear-gradient(90deg, ${t.band.join(", ")})` };
+  }, [branding.bgColor, branding.surfaceColor, branding.textColor, branding.accentColor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="iv-sheet">
+    <div className="iv-sheet" style={paper}>
       <div className="iv-sheet-bar" aria-hidden="true" />
 
       <header className="iv-top">
         <div className="iv-brand">
           {branding.logoBase64
-            ? <img className="iv-logo" src={branding.logoBase64} alt="" />
-            : <Mark size={40} />}
-          <span className="iv-brand-name">{brandName}</span>
+            ? <img className="iv-logo" src={branding.logoBase64} alt={sender || "Your logo"} />
+            : sender && <span className="iv-brand-name">{sender}</span>}
         </div>
         <div className="iv-docname">
           <h2 className="iv-title">Invoice</h2>
@@ -234,7 +237,7 @@ export default function DMGEInvoiceEditor({ job, profile, clients, onUpdate, whi
       <section className="iv-parties">
         <div className="iv-party">
           <p className="iv-label">From</p>
-          <TextField className="iv-input--name" label="From: name" value={invoiceData.fromName} onChange={v => handleFieldChange("fromName", v)} />
+          <TextField className="iv-input--name" label="From: name" value={invoiceData.fromName} onChange={v => handleFieldChange("fromName", v)} placeholder="Your name or business" />
           <TextField className="iv-input--block" label="From: address and contact" value={invoiceData.fromAddress} onChange={v => handleFieldChange("fromAddress", v)} />
         </div>
         <div className="iv-party">
@@ -329,7 +332,7 @@ export default function DMGEInvoiceEditor({ job, profile, clients, onUpdate, whi
         </div>
       </section>
 
-      {!whiteLabelBrand && <footer className="iv-page-foot">Made with DMGE</footer>}
+      {!whiteLabel && <footer className="iv-page-foot">Made with DMGE</footer>}
     </div>
   );
 }

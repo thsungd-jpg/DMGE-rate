@@ -1,0 +1,53 @@
+/* Dialogs (PModal in src/components/ui.jsx: Upgrade, the guest's account, Delete, Save template, Add item, Send several) in the scrapbook world: a cream paper
+   note dropped onto the dimmed scene, with a strip of tape on its top edge, the title in the world's heading face (Titan One; Modak is kept for page titles),
+   figures in Titan One and text in Nunito, and the world's toy buttons. The note is cream in both themes: the app's colour tokens flip inside it, as on the
+   pages' paper pieces (src/world/pages.css), so every form, pill and button inside keeps working. Dialogs mount at the app's root, outside the pages' world
+   scope, so the world values they need are set here. */
+
+/* the overlay scrolls (not the note), so the tape can sit over the note's edge; the note's auto margins centre it and give way when it is taller than the screen.
+   (Two classes: src/styles/base.css loads after this file and sets the overlay's padding and scrim with one.) --ov-pad-y is read by sticky bars inside a note. */
+.modal-overlay.lq-overlay { --ov-pad-y: 28px; align-items: flex-start; justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; padding: var(--ov-pad-y) 12px; background: rgba(5, 3, 13, .64); }
+:root[data-theme="light"] .modal-overlay.lq-overlay { background: rgba(43, 33, 64, .42); }
+
+.lq-overlay > .lq-dialog {
+  color-scheme: light;
+  --cream: #FFF6E8; --cream-deep: #FFEBD2; --paper: #FFFBF4;
+  --ink: #2B2140; --ink-2: #5B5170; --ink-3: #8A809E; --on-fill: #2B2140; --glass: rgba(255, 251, 244, .78);
+  --line: rgba(43, 33, 64, .12); --line-strong: rgba(43, 33, 64, .28);
+  --pink-soft: #FFD3E6; --pink-deep: #AE2C63; --blue-soft: #D2E8FF; --blue-deep: #2A63BB; --mint-soft: #D3F8E6; --mint-deep: #167A55;
+  --butter-soft: #FFF5C4; --butter-deep: #8A6300; --lilac-soft: #E5DEFF; --lilac-deep: #684DCC; --danger: #B3263F; --danger-soft: #FFD6DD;
+  --sh-1: 0 1px 2px rgba(43, 33, 64, .06), 0 8px 20px -10px rgba(43, 33, 64, .16); --sh-2: 0 2px 4px rgba(43, 33, 64, .08), 0 16px 32px -14px rgba(43, 33, 64, .22);
+  --font-display: "Titan One", "Nunito", system-ui, sans-serif;
+  --font-mono: "Nunito", system-ui, sans-serif;
+  --qw-piece: #FFEBD2; --qw-ink: #2B2140; --qw-lip: rgba(43, 33, 64, .24); --qw-drop: rgba(43, 33, 64, .4);
+  --dlg-pad: clamp(20px, 3.2vw, 32px);
+  position: relative; margin: auto; width: 100%; max-width: min(640px, calc(100vw - 24px));
+  padding: var(--dlg-pad); border: 0; border-radius: 26px;
+  color: var(--ink); background: var(--paper);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .46), 0 34px 60px -24px rgba(0, 0, 0, .85);
+  animation: dlgDrop .5s var(--ease-spring) both;
+}
+:root[data-theme="light"] .lq-overlay > .lq-dialog { box-shadow: 0 4px 0 rgba(43, 33, 64, .22), 0 34px 60px -24px rgba(43, 33, 64, .5); }
+.lq-overlay > .lq-dialog::before { content: ""; position: absolute; top: -9px; left: clamp(26px, 9%, 56px); width: 76px; height: 19px; border-radius: 2px;
+  background: rgba(255, 233, 138, .92); transform: rotate(-3deg); pointer-events: none; }
+.lq-overlay > .lq-dialog:focus { outline: none; }
+.lq-dialog ::selection { background: var(--butter); color: #2B2140; }
+
+/* the note drops into place: it lands already readable (opacity is never the whole of the move) */
+@keyframes dlgDrop { from { transform: translateY(-14px) rotate(-1.2deg); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lq-overlay > .lq-dialog { animation: none; } }
+
+.lq-dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.lq-dialog .lq-modal-title { margin: 0; padding-top: 6px; font: 400 clamp(24px, 4.2vw, 32px)/1.05 "Titan One", "Nunito", system-ui, sans-serif; letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; color: var(--ink); overflow-wrap: anywhere; }
+.lq-dialog .lq-btn.lq-dialog-close { flex: none; min-width: 44px; min-height: 44px; padding: 7px 12px; }
+
+/* the world's toy buttons: a darker lip under each, a lift on hover, a press on click */
+.lq-dialog .lq-btn { border: 0; box-shadow: 0 4px 0 color-mix(in srgb, var(--lq-fill) 62%, #000), 0 14px 18px -10px rgba(43, 33, 64, .4); transition: transform .25s var(--ease-spring), box-shadow .25s var(--ease-out); }
+.lq-dialog .lq-btn:hover:not(:disabled) { transform: translateY(-2px) rotate(-1deg); filter: none; }
+.lq-dialog .lq-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--lq-fill) 62%, #000); }
+.lq-dialog .lq-btn--neutral { background: var(--qw-piece); color: var(--qw-ink); box-shadow: 0 3px 0 var(--qw-lip), 0 14px 18px -10px var(--qw-drop); }
+.lq-dialog :is(button, a, [tabindex]):not(.lq-dialog):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* names and figures: the heading face has no italic, so nothing leans */
+.lq-dialog :is(.mdl-name, .upg-price b, .plan-amount) { font-style: normal; letter-spacing: -.005em; }
+.lq-dialog .mdl-lede, .lq-dialog .mdl-confirm-text { color: var(--ink-2); }

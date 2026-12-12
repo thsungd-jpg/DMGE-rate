@@ -42,7 +42,7 @@ const AppLiquid = React.lazy(() => import("./app/AppLiquid"));
 // The Quote page is the scrapbook world's first screen (src/world, src/screens/QuoteJourney.jsx). It paints its own scene, so the ambient liquid sits it out.
 // ?classic=1 brings back the earlier boxed calculator while the redesign is under review.
 // The scrapbook scene behind every screen. The Quote page moves the camera station by station (scene = the station); the other screens each have a place in it.
-const PAGE_SCENE = { history: 1, templates: 2, clients: 3, analytics: 4, profile: 5, pricing: 6, tutorial: 0 };
+const PAGE_SCENE = { history: 1, invoice_editor: 1, templates: 2, clients: 3, analytics: 4, profile: 5, pricing: 6, tutorial: 0 }; // an invoice opens on its Jobs scene
 const CLASSIC_CALC = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("classic");
 
 // Every field and role the Quote page offers: Featured Crafts, the original fields (src/processed_roles.json) and the newer ones (src/data). The App adds the
@@ -727,6 +727,7 @@ export default function App() {
   const inAppRef = useRef(inApp); inAppRef.current = inApp;
   const accountAskRef = useRef(accountAsk); accountAskRef.current = accountAsk;
   const jobsRef = useRef(jobs); jobsRef.current = jobs;
+  const clientsRef = useRef(clients); clientsRef.current = clients;
   const flushDraft = useRef(null), draftsOff = useRef(false); // draftsOff: signing out, so nothing more is written
 
   // the quote on the page, as a draft
@@ -770,8 +771,9 @@ export default function App() {
     const kept = again ? readInvoiceDraft(job.id) : null;
     if (!again) dropInvoiceDraft();
     const invNum = job.invoiceNumber ? ` #${job.invoiceNumber}` : "";
+    const clientEmail = String(clientsRef.current.find((c) => c.id === job.clientId)?.email || "").trim(); // the job's client, when it has one: their address is filled in
     setSelectedJobForEmail(job);
-    setEmailForm(kept?.email || { to: "", subject: `Invoice${invNum} for ${jobTitle(job)}`, message: "" });
+    setEmailForm(kept?.email || { to: clientEmail, subject: `Invoice${invNum} for ${jobTitle(job)}`, message: "" });
     setInvoiceEditorData(null);
   }
 
@@ -1313,7 +1315,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
   // send several at once. In the dev mock session the PDF is made but nothing is ever sent.
   async function emailInvoiceFor(job, { to, message = "" }) {
     const catD = ALL_DATA[job.category] || Object.values(ALL_DATA)[0];
-    const pdfBase64 = await generateInvoicePDF(job, brandProfile, clients, catD, true, null, null);
+    const pdfBase64 = await generateInvoicePDF(job, brandProfile, clients, catD, true, null, null, { whiteLabel });
     if (devMock) { // dev only: no email leaves the browser; one job can be made to fail (localStorage rateapp_dev_fail_send = its id) to try the failure path
       if (localStorage.getItem("rateapp_dev_fail_send") === String(job.id)) throw new Error("Simulated failure (dev mock)");
       return;
@@ -1359,7 +1361,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
       setShowUpgradeModal(true);
       return;
     }
-    generateInvoicePDF(j, brandProfile, clients, ALL_DATA[j.category] || catData);
+    generateInvoicePDF(j, brandProfile, clients, ALL_DATA[j.category] || catData, false, null, null, { whiteLabel });
     const d = pdfQuotaDayKey();
     const prev = profile.pdfQuota?.day === d ? profile.pdfQuota.count : 0;
     const next = { day: d, count: prev + 1 };
@@ -1457,7 +1459,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
           payUrl = await createInvoicePayLink(selectedJobForEmail.id);
         } catch (e) { console.info("[invoice] no pay link:", e.message); }
       }
-      const pdfBase64 = await generateInvoicePDF(selectedJobForEmail, brandProfile, clients, catD, true, invoiceEditorData, payUrl);
+      const pdfBase64 = await generateInvoicePDF(selectedJobForEmail, brandProfile, clients, catD, true, invoiceEditorData, payUrl, { whiteLabel });
 
       const invoicePayload = {
         to: emailForm.to,
