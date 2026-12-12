@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Screen, Card, SectionTitle, Grid } from "./kit";
 import { PBtn } from "./ui";
 import { IconArrowLeft, IconCalc } from "../icons";
@@ -8,12 +8,6 @@ import "../screens/tutorial/tutorial.css";
 // Friendly walkthrough: the flow from craft to invoice, how the price is built, and what every box on the Quote page does.
 // `onBack` returns to the Quote page (it is both the skip and the finish action).
 export default function TutorialPage({ onBack }) {
-  useEffect(() => {
-    // the app scrolls inside .app-wrapper, so reset both that and the window
-    window.scrollTo(0, 0);
-    document.querySelector(".app-wrapper")?.scrollTo?.(0, 0);
-  }, []);
-
   return (
     <Screen
       title={<>How it <em>works</em></>}

@@ -7,6 +7,7 @@ export default function PricingScreen({ ctx }) {
   const {
     handlePlanSelect,
     setTab,
+    goBack,
     userTier,
   } = ctx;
 
@@ -14,7 +15,7 @@ export default function PricingScreen({ ctx }) {
     <PricingPage
       currentTier={userTier}
       onSelectPlan={handlePlanSelect}
-      onBack={() => setTab("calc")}
+      onBack={() => goBack("calc")}
     />
   );
 }

@@ -81,13 +81,13 @@ function NumField({ value, onCommit, label, prefix = "", className = "", ...rest
   );
 }
 
-export default function DMGEInvoiceEditor({ job, profile, clients, onUpdate, whiteLabel = false }) {
+export default function DMGEInvoiceEditor({ job, profile, clients, onUpdate, whiteLabel = false, initial = null }) {
   profile = profile || {};
   const client = (clients || []).find(c => c.id === job.clientId) || { name: "Client name / company", email: "", phone: "", address: "", city: "" };
   const uid = useId();
   const statusListId = `${uid}-status`;
 
-  // Initial state derived from job and profile
+  // Initial state derived from job and profile; `initial` is this sheet as it was last typed on (the same invoice coming back after a reload, Back or Forward)
   const [invoiceData, setInvoiceData] = useState(() => ({
     invoiceNumber: job.invoiceNumber || "#INV-0001",
     issuedDate: job.invoiceDate ? new Date(job.invoiceDate).toLocaleDateString() : new Date().toLocaleDateString(),
@@ -111,7 +111,8 @@ export default function DMGEInvoiceEditor({ job, profile, clients, onUpdate, whi
           ? { key: "Payment", val: profile.paymentInstructions }
           : { key: "Payment", val: "Add your payment details here" }
     ],
-    footerNote: profile.companyEmail ? `Questions? ${profile.companyEmail}` : "Thank you for your business."
+    footerNote: profile.companyEmail ? `Questions? ${profile.companyEmail}` : "Thank you for your business.",
+    ...(initial && Array.isArray(initial.items) ? initial : {}),
   }));
 
   // A different job replaces the line items (the rest of the sheet keeps what was typed).

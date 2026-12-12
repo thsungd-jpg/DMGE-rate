@@ -11,6 +11,7 @@ export default function TemplatesScreen({ ctx }) {
     setDeleteTarget,
     setShowDeleteModal,
     setTab,
+    goBack,
     setTemplates,
     templates,
     userTier,
@@ -29,7 +30,7 @@ export default function TemplatesScreen({ ctx }) {
         const updated = await saveTemplateToStorage(tpl, userTier, currentUser);
         setTemplates(updated);
       }}
-      onBack={() => setTab("calc")}
+      onBack={() => goBack("calc")}
     />
   );
 }

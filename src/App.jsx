@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback, Suspense } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, Suspense } from "react";
 import rolesData from "./processed_roles.json";
 import { buildRoleData } from "./data/allRoles";
 import { withCustomCrafts, addCraft, removeCraft, craftPayload, CUSTOM_FIELD } from "./utils/customCrafts";
@@ -13,6 +13,7 @@ import { devMock } from "./dev/mock";
 import { AppTopBar, AppDock } from "./app/AppChrome";
 import Notice from "./app/Notice";
 import GuestAccount from "./app/GuestAccount";
+import { readDraft, writeDraft, forgetDrafts, worthSaying, entry, noteEntry, addEntry, keepEntryState, readInvoiceDraft, writeInvoiceDraft, dropInvoiceDraft } from "./app/session";
 import { playCalculate, playSave, playEmail, playGlow, isMuted, toggleMuted } from "./utils/sfx";
 import { TIERS, loadSubscription, canAddTemplate, canExportCSV, canViewAnalytics, canExportPDF, canWhiteLabel, getJobsWithinWindow, canCloudSync } from "./utils/subscription";
 import { createInvoicePayLink, PAY_LINK_ENABLED } from "./utils/payments";
@@ -22,7 +23,7 @@ import { CATEGORY_THEMES, getMashupTheme, CARTRIDGE } from "./utils/themeUtils";
 import { brandTokens, applyBrand } from "./utils/brandTheme";
 import { useTheme } from "./styles/theme";
 import CalcScreen from "./screens/CalcScreen";
-import QuoteJourney from "./screens/QuoteJourney";
+import QuoteJourney, { QUOTE_LAST } from "./screens/QuoteJourney";
 import Stage from "./world/Stage";
 import HistoryScreen from "./screens/HistoryScreen";
 import TemplatesScreen from "./screens/TemplatesScreen";
@@ -350,7 +351,7 @@ function nextInvoiceFor(profile) {
 // ─────────────────────────────────────────────
 // GUEST MODE
 // The landing's "Start pricing" opens the calculator without an account (/?start=1). The account is asked for only when the visitor wants to keep something
-// (src/app/GuestAccount.jsx). Guest mode is the address: a reload stays in it, and the browser's Back returns to the landing. A quote the guest asked to keep
+// (src/app/GuestAccount.jsx). Guest mode is the address: a reload stays in it, and the browser's Back walks back through the steps to the landing. A quote the guest asked to keep
 // waits in the tab's sessionStorage, so it survives the round trip through Google's sign-in, and becomes their first job once the account exists. A guest
 // writes nothing to the device's account storage: a signed-out account's data on a shared device stays as it was.
 // ─────────────────────────────────────────────
@@ -358,6 +359,13 @@ const PENDING_KEY = "dmge-pending-quote";
 const GUEST_TABS = new Set(["calc", "tutorial"]); // what a guest can open; anything else opens the account dialog
 // What each page is called in the browser's tab, ahead of the product's name ("Jobs · DMGE"), so every page says what it is (WCAG 2.4.2)
 const PAGE_TITLES = { calc: "Quote", history: "Jobs", templates: "Templates", clients: "Clients", analytics: "Insights", tutorial: "Tutorial", invoice_editor: "Invoice", pricing: "Plans", profile: "Profile" };
+
+// STAYING PUT (src/app/session.js): the page and Quote step a reload or Back returns to come from the browser's history entry; the quote from its draft.
+const FIRST_FIELD = Object.keys(BASE_DATA)[0]; // the field a new quote opens on; a quote on another field (or another craft) has had its craft picked
+const pageOrQuote = (t) => (Object.prototype.hasOwnProperty.call(PAGE_TITLES, t) ? t : "calc");
+const clampStep = (s) => (Number.isInteger(s) && s >= 0 && s <= QUOTE_LAST ? s : 0);
+// in development, ?authpage=login|register|forgot_password|update_password shows the sign-in page on its own, to look at it
+const DEV_AUTH_PAGE = import.meta.env.DEV && typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("authpage") : null;
 const tabStore = {
   get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* storage off: this page still holds it */ } },
@@ -416,7 +424,10 @@ export default function App() {
     window.addEventListener("dmge:update", show);
     return () => window.removeEventListener("dmge:update", show);
   }, [notify]);
-  const [tab, setTab] = useState((devMock && devMock.tab) || "calc");
+  // the page: the one this history entry was on (a reload, a tab the phone woke up), else the Quote page; the Quote step likewise (STAYING PUT, above)
+  const [tab, setTab] = useState(() => pageOrQuote(entry()?.tab || (devMock && devMock.tab) || "calc"));
+  const [step, setStep] = useState(() => clampStep(entry()?.step));
+  const bootEntry = useRef(entry()); // this entry as the page found it (the invoice a reload should reopen)
   const [jobStatusFilter, setJobStatusFilter] = useState("all");
   const [resetKey, setResetKey] = useState(0);
 
@@ -551,7 +562,7 @@ export default function App() {
     const q = new URLSearchParams(window.location.search);
     q.delete("start");
     const s = q.toString();
-    window.history.replaceState({}, "", `${window.location.pathname}${s ? `?${s}` : ""}${window.location.hash}`);
+    window.history.replaceState(keepEntryState(), "", `${window.location.pathname}${s ? `?${s}` : ""}${window.location.hash}`);
   }, [currentUser, guest]);
   useEffect(() => {
     if (!isGuest) return undefined;
@@ -594,7 +605,7 @@ export default function App() {
     const q = params.toString();
     const path = `${window.location.pathname}${q ? `?${q}` : ""}`;
     supabase.auth.signOut().finally(() => {
-      window.history.replaceState({}, "", path);
+      window.history.replaceState(keepEntryState(), "", path);
       window.location.replace(path);
     });
   }, []);
@@ -664,11 +675,12 @@ export default function App() {
       }
       if (!live) return;
       setProfile(p);
-      setOwnRate(p.defaultBaseRate || 25);
+      if (restoredFor.current !== currentUser.id) setOwnRate(p.defaultBaseRate || 25); // a quote put back on this page (STAYING PUT) keeps its own rate
       const d = pdfQuotaDayKey();
       const pq = p.pdfQuota;
       setTodayPdfCount(pq && pq.day === d ? pq.count : 0);
       setJobs(list);
+      if (subReady) setDataFor(currentUser.id);
       if (pending) { setSaved(true); setTab("history"); try { playSave(); } catch {} }
     })().catch((e) => console.error("[load]", e));
     loadTemplatesFromStorage(tier, currentUser).then((t) => { if (live) setTemplates(t); });
@@ -687,13 +699,216 @@ export default function App() {
       params.delete("canceled");
       params.delete("session_id");
       const q = params.toString();
-      window.history.replaceState({}, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
+      window.history.replaceState(keepEntryState(), "", `${window.location.pathname}${q ? `?${q}` : ""}`);
     }
   }, [currentUser]);
 
+  // ─────────────────────────────────────────────
+  // STAYING PUT (src/app/session.js)
+  // A reload, a phone that put the tab to sleep, or a closed tab does not lose the quote: it is kept as a draft and put back, on the step it was on, before the
+  // page first shows. Every move between pages and Quote steps is an entry in the browser's history, so Back and Forward walk through the app (each page
+  // scrolled where it was) instead of leaving it, and a page you move to opens at its top.
+  // ─────────────────────────────────────────────
   const configMissing =
     !String(import.meta.env.VITE_SUPABASE_URL || "").trim() ||
     !String(import.meta.env.VITE_SUPABASE_ANON_KEY || "").trim();
+  const owner = authLoading ? null : currentUser ? currentUser.id : isGuest ? "guest" : null; // whose quote this page holds
+  const inApp = !!owner && !configMissing && !recoveredMode && !DEV_AUTH_PAGE && !(authOpen && !currentUser); // the app is on screen, not the landing or a sign-in page
+  const [draftChecked, setDraftChecked] = useState(false); // the kept quote (if there is one) is back: the pages show from here on
+  const [resumed, setResumed] = useState(false); // it came back mid-quote: the Quote page says so, with Start fresh
+  const [dataFor, setDataFor] = useState(null); // whose jobs, clients and profile have loaded (effect 2)
+  const dataReady = isGuest || (!!currentUser && dataFor === currentUser.id);
+  const restoredFor = useRef(null); // the owner a draft was put back for: effect 2 then leaves the quote's rate alone
+  const scrollerRef = useRef(null), lastY = useRef(0); // the page's scroller (<main>) and where it was last scrolled
+  // intent: what the next move is ({ kind: "pop" | "replace", tab, step, y }); y: where to scroll once the data is in; id: this entry's; ys: where each
+  // entry was left scrolled, by id (an entry left by Back has no chance to note it on itself, so Forward finds it here)
+  const nav = useRef({ stamped: false, intent: null, y: null, id: null, ys: new Map() });
+  const newEntryId = () => Math.random().toString(36).slice(2, 10);
+  const inAppRef = useRef(inApp); inAppRef.current = inApp;
+  const accountAskRef = useRef(accountAsk); accountAskRef.current = accountAsk;
+  const jobsRef = useRef(jobs); jobsRef.current = jobs;
+  const flushDraft = useRef(null), draftsOff = useRef(false); // draftsOff: signing out, so nothing more is written
+
+  // the quote on the page, as a draft
+  const quoteDraft = () => ({
+    v: 1, category, role: role.name, model: model.type, roleIdx, modelIdx,
+    customCraft: role.custom ? craftPayload(role) : undefined, // a craft of the user's own comes back with the quote, as it travels with a saved job
+    craftPicked: category !== FIRST_FIELD || roleIdx !== 0,
+    form, ownRate, matQtys, matPriceOverrides, customMaterials, selectedClientId, price, selectedTier, saved, step,
+  });
+  // Put a kept quote back: its craft, its figures and its step. A guest's own craft lived on the page only, so it is added back with the quote.
+  function applyDraft(q) {
+    if (!q?.form || typeof q.form !== "object") return false;
+    let data = ALL_DATA;
+    if (q.customCraft?.name && !currentUser) {
+      const crafts = addCraft(profile.customCrafts, { keywords: [], materials: [], ...q.customCraft, custom: true });
+      setProfile((p) => ({ ...p, customCrafts: crafts }));
+      data = withCustomCrafts(BASE_DATA, crafts);
+    }
+    const catD = data[q.category];
+    if (!catD && q.category !== CUSTOM_FIELD) return false; // a field this version does not have: a fresh quote rather than one on the wrong craft
+    const found = catD ? catD.roles.findIndex((r) => r.name === q.role) : -1;
+    const r = found >= 0 ? found : Number(q.roleIdx) || 0; // (an account's own crafts arrive with its profile, a moment later: by position until then)
+    const m = catD?.roles[r]?.models.findIndex((x) => x.type === q.model) ?? -1;
+    setCategory(q.category);
+    setRoleIdx(r);
+    setModelIdx(m >= 0 ? m : Number(q.modelIdx) || 0);
+    if (Number.isFinite(q.ownRate)) setOwnRate(q.ownRate);
+    setForm(q.form);
+    setMatQtys(q.matQtys || {});
+    setMatPriceOverrides(q.matPriceOverrides || {});
+    setCustomMaterials(Array.isArray(q.customMaterials) ? q.customMaterials : []);
+    setSelectedClientId(q.selectedClientId || "");
+    setPrice(q.price || null);
+    setSelectedTier(q.selectedTier || "fair");
+    setSaved(!!q.saved);
+    setStep(clampStep(q.step));
+    return true;
+  }
+  // Open one job's invoice in the editor. `again`: the same invoice coming back (a reload, Back or Forward), with what was typed on it.
+  function openInvoice(job, again) {
+    const kept = again ? readInvoiceDraft(job.id) : null;
+    if (!again) dropInvoiceDraft();
+    const invNum = job.invoiceNumber ? ` #${job.invoiceNumber}` : "";
+    setSelectedJobForEmail(job);
+    setEmailForm(kept?.email || { to: "", subject: `Invoice${invNum} for ${jobTitle(job)}`, message: "" });
+    setInvoiceEditorData(null);
+  }
+
+  // 1. Before the app first shows, put this owner's kept quote back (not when a guest's kept quote is about to become their first job: effect 2 files
+  // that one), and keep a guest on the pages a guest has.
+  useLayoutEffect(() => {
+    if (!inApp || draftChecked) return;
+    const page = isGuest && !GUEST_TABS.has(tab) ? "calc" : tab;
+    if (page !== tab) setTab(page);
+    const q = pendingRef.current || readPendingQuote() ? null : readDraft(owner);
+    if (q && applyDraft(q)) {
+      restoredFor.current = owner;
+      if (page === "calc" && worthSaying(q)) setResumed(true);
+    }
+    setDraftChecked(true);
+  }, [inApp, draftChecked]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 2. Keep the quote as it changes: a moment after the last change, and at once when the page is hidden (a phone may never wake it again).
+  useEffect(() => {
+    if (!draftChecked || !owner) { flushDraft.current = null; return undefined; }
+    const q = quoteDraft();
+    const write = () => { flushDraft.current = null; if (!draftsOff.current) writeDraft(owner, q); };
+    flushDraft.current = write;
+    const t = setTimeout(write, 300);
+    return () => clearTimeout(t);
+  }, [draftChecked, owner, category, roleIdx, modelIdx, role, form, ownRate, matQtys, matPriceOverrides, customMaterials, selectedClientId, price, selectedTier, saved, step]); // eslint-disable-line react-hooks/exhaustive-deps
+  // signed out (here, or the session ended): nothing of theirs stays behind in this tab or on the device
+  const lastOwner = useRef(null);
+  useEffect(() => {
+    if (lastOwner.current && !owner) forgetDrafts(lastOwner.current);
+    if (owner && !lastOwner.current) draftsOff.current = false;
+    lastOwner.current = owner;
+  }, [owner]);
+  const signOut = () => {
+    draftsOff.current = true;
+    flushDraft.current = null;
+    forgetDrafts(owner);
+    return devMock ? window.location.assign("/") : supabase.auth.signOut();
+  };
+  // the invoice being edited, as it changes (Back, Forward or a reload reopens it with what was typed)
+  useEffect(() => {
+    if (tab !== "invoice_editor" || !selectedJobForEmail || !invoiceEditorData) return;
+    const { subtotal: _s, taxAmount: _t, totalDue: _d, ...sheet } = invoiceEditorData;
+    writeInvoiceDraft(selectedJobForEmail.id, sheet, emailForm);
+  }, [tab, selectedJobForEmail, invoiceEditorData, emailForm]);
+  useEffect(() => { if (tab !== "calc") setResumed(false); }, [tab]);
+
+  // 3. Every move inside the app is a history entry. The first page shown in this document notes itself on the entry it found (and, after a reload, goes
+  // back to where it was scrolled once its data is in). A move notes where the page it leaves was scrolled, adds an entry, and opens the new page at its
+  // top. Back and Forward (4, below) put an entry's page and step back, scrolled where they were.
+  const curEntry = { tab, step, job: tab === "invoice_editor" && selectedJobForEmail ? String(selectedJobForEmail.id) : null };
+  const curRef = useRef(curEntry); curRef.current = curEntry;
+  useLayoutEffect(() => {
+    if (!inApp || !draftChecked) return;
+    const here = entry(), box = scrollerRef.current;
+    const intent = nav.current.intent;
+    nav.current.intent = null;
+    const meant = !!intent && intent.tab === tab && (intent.step == null || intent.step === step);
+    if (!nav.current.stamped || !here) {
+      nav.current.stamped = true;
+      nav.current.id = here?.id || newEntryId();
+      if (here?.y && here.tab === tab) nav.current.y = here.y;
+      noteEntry({ ...curEntry, id: nav.current.id, job: curEntry.job ?? (here?.tab === tab ? here.job ?? null : null), y: here?.y || 0 });
+      return;
+    }
+    if (meant && intent.kind === "pop") { if (box) box.scrollTop = intent.y || 0; lastY.current = intent.y || 0; return; }
+    if (here.tab === tab && here.step === step && (here.job ?? null) === curEntry.job) return;
+    if (meant && intent.kind === "replace") { noteEntry({ ...curEntry, y: 0 }); if (box && here.tab !== tab) box.scrollTop = 0; return; }
+    noteEntry({ y: lastY.current });
+    if (nav.current.id) nav.current.ys.set(nav.current.id, lastY.current);
+    nav.current.id = newEntryId();
+    addEntry({ ...curEntry, id: nav.current.id, y: 0, from: here.tab });
+    if (box && here.tab !== tab) { box.scrollTop = 0; lastY.current = 0; }
+  }, [inApp, draftChecked, tab, step, curEntry.job]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (nav.current.y == null || !draftChecked || !dataReady) return undefined;
+    const raf = requestAnimationFrame(() => { if (scrollerRef.current && nav.current.y != null) { scrollerRef.current.scrollTop = nav.current.y; nav.current.y = null; } });
+    return () => cancelAnimationFrame(raf);
+  }, [draftChecked, dataReady]);
+  // where the page is scrolled: as it scrolls, and again as a tap or a key starts a move (before the page it opens has replaced this one)
+  useEffect(() => {
+    const box = scrollerRef.current;
+    if (!inApp || !box) return undefined;
+    const note = () => { lastY.current = box.scrollTop; };
+    box.addEventListener("scroll", note, { passive: true });
+    document.addEventListener("click", note, true);
+    document.addEventListener("keydown", note, true);
+    return () => { box.removeEventListener("scroll", note); document.removeEventListener("click", note, true); document.removeEventListener("keydown", note, true); };
+  }, [inApp]);
+  // the page is being hidden (another app, the phone locked, the tab closing): keep the quote now, and where this page is scrolled
+  useEffect(() => {
+    const away = () => {
+      flushDraft.current?.();
+      if (inAppRef.current && nav.current.stamped) noteEntry({ y: scrollerRef.current ? scrollerRef.current.scrollTop : lastY.current });
+    };
+    const onVis = () => { if (document.visibilityState === "hidden") away(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", away);
+    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", away); };
+  }, []);
+  // a reload on the invoice editor reopens the same invoice with what was typed on it, once the jobs are in (a job deleted since: Jobs instead)
+  useEffect(() => {
+    if (!draftChecked || !dataReady || tab !== "invoice_editor" || selectedJobForEmail) return;
+    const id = bootEntry.current?.tab === "invoice_editor" ? bootEntry.current.job : null;
+    bootEntry.current = null;
+    const job = id != null ? jobs.find((j) => String(j.id) === String(id)) : null;
+    nav.current.intent = { kind: "replace", tab: job ? "invoice_editor" : "history" };
+    if (job) openInvoice(job, true); else setTab("history");
+  }, [draftChecked, dataReady, tab, selectedJobForEmail, jobs]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 4. Back and Forward: the entry's page and step come back (with the invoice it had open), and anything open over the page closes, as Back closes it in
+  // other apps. A guest's account dialog closing this way lets the kept quote go, as its own Close does.
+  useEffect(() => {
+    const onPop = (e) => {
+      const s = e.state?.dmge;
+      if (!s || !inAppRef.current) return;
+      setShowUpgradeModal(false); setShowDeleteModal(false); setShowMatModal(false); setShowSaveTemplateModal(false);
+      if (accountAskRef.current) { setAccountAsk(null); pendingRef.current = null; tabStore.drop(PENDING_KEY); }
+      if (nav.current.id) nav.current.ys.set(nav.current.id, scrollerRef.current ? scrollerRef.current.scrollTop : lastY.current); // where the entry being left was scrolled, for Forward
+      nav.current.id = s.id || null;
+      const to = { tab: pageOrQuote(s.tab), step: clampStep(s.step), y: (s.id && nav.current.ys.get(s.id)) ?? s.y ?? 0 };
+      const job = to.tab === "invoice_editor" ? jobsRef.current.find((j) => String(j.id) === String(s.job)) || null : null;
+      if (to.tab === "invoice_editor" && !job) { to.tab = "history"; to.y = 0; noteEntry({ tab: "history", job: null, y: 0 }); } // that job was deleted since: its list
+      const c = curRef.current;
+      if (c.tab === to.tab && c.step === to.step && c.job === (job ? String(job.id) : null)) {
+        if (scrollerRef.current) scrollerRef.current.scrollTop = to.y;
+        return;
+      }
+      nav.current.intent = { kind: "pop", ...to };
+      if (job) openInvoice(job, true);
+      setTab(to.tab);
+      setStep(to.step);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (configMissing) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: 32, fontFamily: "var(--font-body, system-ui, sans-serif)", background: "var(--cream, #FFF6E8)", color: "var(--ink, #1c1a26)", textAlign: "center", lineHeight: 1.6, fontSize: 16, maxWidth: 560, margin: "0 auto" }}>
@@ -719,7 +934,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
 
   // Password-recovery links land straight on the new-password form.
   // (In development, ?authpage=login|register|forgot_password|update_password shows this page without a recovery link, to look at it.)
-  const devAuthPage = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("authpage") : null;
+  const devAuthPage = DEV_AUTH_PAGE;
   if (recoveredMode || devAuthPage || (authOpen && !currentUser)) {
     return (
       <>
@@ -769,6 +984,15 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
   const goTab = (next) => {
     if (!currentUser && typeof next === "string" && !GUEST_TABS.has(next)) { setAccountAsk("tab"); return; }
     setTab(next);
+  };
+  // A page's own Back button: when the page it goes back to is the entry before this one, step back to it (on its step, scrolled where it was), as the
+  // browser's Back would; otherwise open it.
+  const goBack = (to) => { if (entry()?.from === to) window.history.back(); else goTab(to); };
+  // The Quote page's moves between steps. Start over, and its Undo, take the place of the step they leave: Back past them would show the steps of a
+  // quote that is no longer on the page.
+  const goStep = (n, opts) => {
+    if (opts?.replace) nav.current.intent = { kind: "replace", tab: "calc", step: n };
+    setStep(n);
   };
 
   // "My crafts": a craft the user adds is kept on the profile (so it follows them), and a copy goes into every job and template that uses it.
@@ -996,6 +1220,8 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
       rateMode: j.deal ? undefined : "mine" // a saved quote keeps the rate it was saved with; a deal is worked out again from its own figures
     });
     setPrice(null);
+    setResumed(false);
+    setStep(0);
     setTab("calc");
   }
 
@@ -1070,6 +1296,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     // Clear localStorage
     const keys = ['rateapp_jobs', 'rateapp_profile', 'rateapp_clients', 'rateapp_templates'];
     keys.forEach(k => localStorage.removeItem(k));
+    forgetDrafts(null);
 
     // Sign out if possible
     try {
@@ -1192,6 +1419,8 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     setPrice(null);
     setSaved(false);
     setResetKey(prev => prev + 1);
+    setResumed(false);
+    setStep(0);
     setTab("calc");
   };
 
@@ -1201,17 +1430,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
   };
 
   function handleSendQuote(job) {
-    setSelectedJobForEmail(job);
-    const formattedPrice = Number(job.price || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const fromName = profile.companyName || profile.name?.trim() || "DMGE Rate System";
-    const invNum = job.invoiceNumber ? ` #${job.invoiceNumber}` : "";
-
-    setEmailForm({
-      to: "",
-      subject: `Invoice${invNum} for ${jobTitle(job)}`,
-      message: "" // No longer used for the body, but kept for payload compatibility if needed
-    });
-    setInvoiceEditorData(null); // Reset to fresh data
+    openInvoice(job, false); // a fresh sheet, from the job (STAYING PUT, above)
     setTab("invoice_editor");
   }
 
@@ -1257,6 +1476,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
       // Successfully sent
       try { playEmail(); } catch {}
       setEmailStatus({ type: "success", message: "Invoice successfully dispatched!" });
+      dropInvoiceDraft();
       // let the inline success banner be seen before heading back to Jobs
       setTimeout(() => {
         setTab("history");
@@ -1345,6 +1565,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     handleToggleMute,
     handleUpgrade,
     handleUseTemplate,
+    goBack,
     historyJobs,
     isSendingEmail,
     jobStatusFilter,
@@ -1370,6 +1591,8 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     removeCustomCraft,
     resetAppData,
     resetKey,
+    resumed, // the quote came back after a reload or a closed tab (STAYING PUT)
+    setResumed,
     role,
     roleIdx,
     saveClientToStorage,
@@ -1414,6 +1637,8 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     showMatModal,
     showSaveTemplateModal,
     showUpgradeModal,
+    step, // the Quote page's step, kept here so Back, a reload and other pages leave it where it was
+    setStep: goStep,
     templates,
     todayPdfCount,
     totalBilled,
@@ -1462,7 +1687,7 @@ return (
       <Notice notice={notice} onClose={closeNotice} />
 
       {/* the page itself: the one main landmark, between the top bar (header) and the dock (nav) */}
-      <main className="app-wrapper" style={{
+      <main className="app-wrapper" ref={scrollerRef} style={{
         height: "100vh",
         overflowY: "auto",
         overflowX: "hidden",
@@ -1474,27 +1699,30 @@ return (
       }}>
         {/* each tab remounts on change and eases in while the liquid flies out and back in */}
         <div className={"app-stage" + (tab === "calc" && !CLASSIC_CALC ? "" : " kit-page-enter") + (tab in PAGE_SCENE ? ` wp wp-${tab} wp--${tab === "analytics" ? "glass" : "paper"}` : "")} key={tab}>
+          {/* the pages show once a kept quote is back (STAYING PUT), which is before the first paint */}
+          {draftChecked && (<>
 
-          {/* MAIN CALCULATION CONTENT */}
-          {tab === "calc" && (CLASSIC_CALC ? <CalcScreen ctx={ctx} /> : <QuoteJourney ctx={ctx} />)}
+            {/* MAIN CALCULATION CONTENT */}
+            {tab === "calc" && (CLASSIC_CALC ? <CalcScreen ctx={ctx} /> : <QuoteJourney ctx={ctx} />)}
 
-          {tab === "history" && <HistoryScreen ctx={ctx} />}
+            {tab === "history" && <HistoryScreen ctx={ctx} />}
 
-          {tab === "templates" && <TemplatesScreen ctx={ctx} />}
+            {tab === "templates" && <TemplatesScreen ctx={ctx} />}
 
-          {tab === "clients" && <ClientsScreen ctx={ctx} />}
+            {tab === "clients" && <ClientsScreen ctx={ctx} />}
 
-          {tab === "analytics" && <React.Suspense fallback={null}><AnalyticsScreen ctx={ctx} /></React.Suspense>}
+            {tab === "analytics" && <React.Suspense fallback={null}><AnalyticsScreen ctx={ctx} /></React.Suspense>}
 
-          {tab === "tutorial" && <TutorialScreen ctx={ctx} />}
+            {tab === "tutorial" && <TutorialScreen ctx={ctx} />}
 
-          {/* INVOICE EDITOR TAB */}
-          {tab === "invoice_editor" && <InvoiceEditorScreen ctx={ctx} />}
+            {/* INVOICE EDITOR TAB */}
+            {tab === "invoice_editor" && <InvoiceEditorScreen ctx={ctx} />}
 
 
-          {tab === "pricing" && <PricingScreen ctx={ctx} />}
+            {tab === "pricing" && <PricingScreen ctx={ctx} />}
 
-          {tab === "profile" && <ProfileScreen ctx={ctx} />}
+            {tab === "profile" && <ProfileScreen ctx={ctx} />}
+          </>)}
         </div>
       </main>
 
@@ -1506,7 +1734,7 @@ return (
           canViewInsights={canViewAnalytics(userTier)}
           onLockedInsights={() => { setUpgradeFeature("analytics"); setShowUpgradeModal(true); }}
           jobCount={dashboardJobCount}
-          onSignOut={() => (devMock ? window.location.assign("/") : supabase.auth.signOut())}
+          onSignOut={signOut}
         />
       )}
 

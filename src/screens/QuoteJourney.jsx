@@ -25,23 +25,25 @@ const STATIONS = [
   { id: "price",  name: "Price",  title: <>Your <em>price.</em></>,             hint: "Three honest prices. Pick the one you quote." },
 ];
 const LAST = STATIONS.length - 1;
+export const QUOTE_LAST = LAST; // App keeps the step (so Back, a reload and the other pages leave it where it was) and checks it against this
 const indexOfStation = (id) => STATIONS.findIndex((s) => s.id === id);
 
 export default function QuoteJourney({ ctx }) {
   const {
     baseRate, form, guest, handleAddCustomMaterial, handleCalc, handleReset, handleSave, handleToggleMute, handleUndoReset, matPriceOverrides, matQtys, materialSummary,
-    materialsCost, mats, customMaterials, model, muted, price, resetKey, role, saved, set, setForm, setScene, setMatPriceOverrides, setMatQtys, setPrice, setTab,
+    materialsCost, mats, customMaterials, model, muted, price, resetKey, resumed, role, saved, set, setForm, setResumed, setScene, setMatPriceOverrides, setMatQtys,
+    setPrice, setTab, step: at, setStep: setAt,
   } = ctx;
 
-  const [at, setAt] = useState(price ? LAST : 0); // the station on screen; a quote you already have opens on its price
+  // at: the station on screen. App keeps it, so it stays where it was while another page is open, and Back, Forward and a reload come back to it.
   const stationRef = useRef(null), titleRef = useRef(null), shown = useRef(at); // shown: the station the page last moved to
 
   // Start over (end of the Price step) clears the quote and opens the first step, which offers Undo: the cleared quote comes back, price and all. The offer
   // lasts until the new quote changes, another craft is picked or another step is opened; it has no timer, so nobody has to race it.
   const [undo, setUndo] = useState(null);
   const freshForm = useRef(null); // the empty quote Start over made; any change to it ends the offer
-  const restart = () => { freshForm.current = null; setUndo(handleReset() || null); setAt(0); };
-  const undoRestart = () => { const before = undo; freshForm.current = null; setUndo(null); handleUndoReset(before); setAt(LAST); };
+  const restart = () => { freshForm.current = null; setUndo(handleReset() || null); setAt(0, { replace: true }); };
+  const undoRestart = () => { const before = undo; freshForm.current = null; setUndo(null); handleUndoReset(before); setAt(LAST, { replace: true }); };
   useEffect(() => {
     if (!undo) return;
     if (freshForm.current === null) { freshForm.current = form; return; }
@@ -49,6 +51,22 @@ export default function QuoteJourney({ ctx }) {
   }, [form, undo]);
   useEffect(() => { if (at !== 0) setUndo(null); }, [at]);
   useEffect(() => { setUndo(null); }, [role?.name, model?.type]);
+
+  // A quote that came back after a reload or a closed tab (App, STAYING PUT) says so once, under the title, with Start fresh: that is Start over, and its
+  // Undo. The line goes when the quote changes or another step opens. (Its figures are compared, not the object: putting a quote back can hand over an
+  // equal copy a moment later, as React's development checks do.)
+  const arrived = useRef(null);
+  useEffect(() => {
+    if (!resumed) { arrived.current = null; return; }
+    const now = { at, form: JSON.stringify(form) };
+    if (!arrived.current) { arrived.current = now; return; }
+    if (now.at !== arrived.current.at || now.form !== arrived.current.form) setResumed(false);
+  }, [at, form, resumed, setResumed]);
+  const startFresh = () => { setResumed(false); restart(); };
+
+  // The price step always shows a price: arriving on it by Back, Forward or a reload works it out (as Next does), and so does a change made on it (the
+  // rate in the top bar).
+  useEffect(() => { if (at === LAST && !price) handleCalc(); }, [at, price]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // moving: arriving at the price makes sure there is one
   const go = (to) => {
@@ -94,7 +112,7 @@ export default function QuoteJourney({ ctx }) {
           <button type="button" className="qw-paperbtn" aria-label="Tutorial" onClick={() => setTab("tutorial")}><IconBook size={17} /><span>Tutorial</span></button>
         </div>
 
-        <p className="sr-only" role="status" aria-live="polite">{`${undo && at === 0 ? "You started a new quote; Undo is just after the title. " : ""}Step ${at + 1} of ${STATIONS.length}: ${st.name}`}</p>
+        <p className="sr-only" role="status" aria-live="polite">{`${undo && at === 0 ? "You started a new quote; Undo is just after the title. " : resumed ? "Picked up where you left off; Start fresh is just after the title. " : ""}Step ${at + 1} of ${STATIONS.length}: ${st.name}`}</p>
 
         <div className="qw-col" ref={stationRef} key={at}>
           <h1 className="qw-title" tabIndex={-1} ref={titleRef}>{st.title}</h1>
@@ -104,6 +122,12 @@ export default function QuoteJourney({ ctx }) {
             <p className="qw-undo qw-in">
               <span>You started a new quote.</span>
               <button type="button" className="qw-link" aria-label="Undo starting over" onClick={undoRestart}>Undo</button>
+            </p>
+          )}
+          {resumed && !undo && (
+            <p className="qw-undo qw-resume qw-in">
+              <span>Picked up where you left off.</span>
+              <button type="button" className="qw-link" onClick={startFresh}>Start fresh</button>
             </p>
           )}
 

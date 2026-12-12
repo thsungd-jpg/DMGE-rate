@@ -16,6 +16,8 @@ export default function ClientsScreen({ ctx }) {
     setShowDeleteModal,
     setShowUpgradeModal,
     setTab,
+    goBack,
+    setPrice,
     setUpgradeFeature,
     userTier,
   } = ctx;
@@ -32,6 +34,7 @@ export default function ClientsScreen({ ctx }) {
       onUseClient={(c) => {
         setSelectedClientId(c.id);
         setForm(f => ({ ...f, complexity: c.preferredComplexity, usage: c.preferredUsageRights, clientType: c.preferredClientType }));
+        setPrice(null); // the client's preferences change the quote: its price is worked out again, with the client's multiplier
         setTab("calc");
       }}
       onSaveClient={async (c) => {
@@ -56,7 +59,7 @@ export default function ClientsScreen({ ctx }) {
         }
         setClients(lastList);
       }}
-      onBack={() => setTab("calc")}
+      onBack={() => goBack("calc")}
     />
   );
 }

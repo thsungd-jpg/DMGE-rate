@@ -1,8 +1,9 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Card, EmptyState, Field, Screen } from "../components/kit";
 import { PBtn, PInput } from "../components/ui";
 import { IconArrowLeft, IconCheck, IconCross, IconJobs, IconPending, IconSend } from "../icons";
 import DMGEInvoiceEditor from "../components/DMGEInvoiceEditor";
+import { readInvoiceDraft } from "../app/session";
 import { fmtMoney2 } from "./history/statusModel";
 import "./invoice-editor.css";
 
@@ -22,7 +23,7 @@ export default function InvoiceEditorScreen({ ctx }) {
     setEmailForm,
     setEmailStatus,
     setInvoiceEditorData,
-    setTab,
+    goBack,
   } = ctx;
 
   const [liveTotal, setLiveTotal] = useState(null);
@@ -34,9 +35,12 @@ export default function InvoiceEditorScreen({ ctx }) {
     setLiveTotal(data.totalDue);
   }, [setInvoiceEditorData]);
 
-  const goBack = () => { setTab("history"); setEmailStatus({ type: null, message: "" }); };
+  // back to Jobs where it was scrolled, as the browser's Back would (App, STAYING PUT)
+  const backToJobs = () => { goBack("history"); setEmailStatus({ type: null, message: "" }); };
 
   const job = selectedJobForEmail;
+  // this invoice as it was last typed on, when it is coming back (a reload, Back or Forward); Send on a job starts it afresh (App, openInvoice)
+  const keptSheet = useMemo(() => (job ? readInvoiceDraft(job.id)?.sheet || null : null), [job?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const client = job ? (clients || []).find((c) => c.id === job.clientId) : null;
   const to = emailForm.to || "";
   const canSend = !!emailForm.to && !!emailForm.subject && !isSendingEmail;
@@ -44,7 +48,7 @@ export default function InvoiceEditorScreen({ ctx }) {
   const attachmentName = job ? `${job.invoiceNumber || "INV"}_${String(job.role || "").replace(/\s+/g, "_")}.pdf` : "";
 
   const backBtn = (
-    <PBtn small color="var(--paper)" className="lq-btn--neutral" onClick={goBack}>
+    <PBtn small color="var(--paper)" className="lq-btn--neutral" onClick={backToJobs}>
       <IconArrowLeft size={16} /> Back to jobs
     </PBtn>
   );
@@ -61,7 +65,7 @@ export default function InvoiceEditorScreen({ ctx }) {
             icon={<IconJobs size={28} />}
             title="No invoice open"
             body="Pick a job on the Jobs tab and choose Invoice & email to edit its invoice here."
-            action={<PBtn color="var(--butter)" onClick={goBack}>Go to jobs</PBtn>}
+            action={<PBtn color="var(--butter)" onClick={backToJobs}>Go to jobs</PBtn>}
           />
         </Card>
       </Screen>
@@ -137,7 +141,7 @@ export default function InvoiceEditorScreen({ ctx }) {
         </Card>
 
         <div className="iv-sheet-wrap">
-          <DMGEInvoiceEditor job={job} profile={ctx.brandProfile || profile} whiteLabel={!!ctx.whiteLabel} clients={clients} onUpdate={handleUpdate} />
+          <DMGEInvoiceEditor job={job} profile={ctx.brandProfile || profile} whiteLabel={!!ctx.whiteLabel} clients={clients} onUpdate={handleUpdate} initial={keptSheet} />
         </div>
       </div>
     </Screen>

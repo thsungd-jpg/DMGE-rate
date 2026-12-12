@@ -6,8 +6,8 @@ import TutorialPage from "../components/TutorialPage";
 // The "seen tutorial" flag and the first-login redirect live in App.jsx; this screen only offers the way out (back to the calculator).
 export default function TutorialScreen({ ctx }) {
   const {
-    setTab,
+    goBack,
   } = ctx;
 
-  return <TutorialPage onBack={() => setTab("calc")} />;
+  return <TutorialPage onBack={() => goBack("calc")} />;
 }

@@ -48,7 +48,13 @@ export default function ClientManager({ clients, jobs, tier, onClientLimitReache
     return () => clearTimeout(id);
   }, [notice]);
 
-  useEffect(() => { scrollToTop(); }, [viewingClient, isEditing]);
+  // opening a client or the form shows it from its top; arriving on the page does not (the app opens a new page at its top, and Back puts it where it was)
+  const shownView = useRef([viewingClient, isEditing]);
+  useEffect(() => {
+    if (shownView.current[0] === viewingClient && shownView.current[1] === isEditing) return;
+    shownView.current = [viewingClient, isEditing];
+    scrollToTop();
+  }, [viewingClient, isEditing]);
 
   const handleImport = (e) => {
     const file = e.target.files[0];

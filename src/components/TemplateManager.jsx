@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, EmptyState, Grid, Screen } from './kit';
 import { PBtn, PInput, PSelect } from './ui';
 import { IconArrowLeft, IconCalc, IconCheck, IconCross, IconSearch, IconTemplates } from '../icons';
@@ -35,7 +35,13 @@ export default function TemplateManager({ templates, onUseTemplate, onDeleteTemp
     return () => clearTimeout(id);
   }, [notice]);
 
-  useEffect(() => { scrollToTop(); }, [editing]);
+  // opening a template shows it from its top; arriving on the page does not (the app opens a new page at its top, and Back puts it where it was)
+  const shownEditing = useRef(editing);
+  useEffect(() => {
+    if (shownEditing.current === editing) return;
+    shownEditing.current = editing;
+    scrollToTop();
+  }, [editing]);
 
   const handleDuplicate = async (t) => {
     const newTpl = {
