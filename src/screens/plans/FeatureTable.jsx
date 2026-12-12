@@ -24,7 +24,7 @@ function Cell({ value }) {
       </span>
     );
   }
-  return <span className="cmp-val">{value}</span>;
+  return <span className={/\d/.test(value) ? "cmp-val" : "cmp-word"}>{value}</span>; // figures in the display face; words (where the work is kept) as text
 }
 
 /** Feature-by-plan comparison. Yes/no cells carry an icon AND text, so meaning never rides on colour alone. */

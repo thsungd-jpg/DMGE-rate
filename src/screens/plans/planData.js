@@ -1,7 +1,7 @@
 import { TIERS, PROMO } from "../../utils/subscription";
 
-// Shared plan facts for the pricing page and the upgrade modal. Every number comes from TIERS / PROMO
-// (src/utils/subscription.js), so changing a limit or a promo there updates every surface.
+// The one source of plan copy: the Plans page, the upgrade dialog and the landing (src/proto/landingFacts.js) all read it. Every number and every perk comes from
+// TIERS / PROMO (src/utils/subscription.js), so changing a limit, a perk or the offer there updates every surface, and no surface can promise what a plan lacks.
 
 export const PLAN_ORDER = ["free", "pro", "agency"];
 
@@ -33,38 +33,26 @@ export const FEATURE_ROWS = [
   { key: "pdfs", label: "PDF invoices per day", value: (t) => count(t.limits.pdfsPerDay) },
   { key: "csv", label: "CSV export", value: (t) => !!t.limits.csvExport },
   { key: "analytics", label: "Analytics", value: (t) => !!t.limits.analytics },
-  { key: "cloud", label: "Cloud sync", value: (t) => !!t.limits.cloudSync },
+  { key: "cloud", label: "Where your work is kept", value: (t) => (t.limits.cloudSync ? "Your account" : "This browser") }, // jobs, clients and templates (src/App.jsx saveJob and the rest)
   { key: "white", label: "White-label invoices", value: (t) => !!t.limits.whiteLabel },
   { key: "support", label: "Priority support", value: (t) => !!t.limits.prioritySupport },
 ];
 
-/** Short highlight list shown on each plan card / upgrade perk card. */
+/** The offer on a paid plan, as the checkout applies it (supabase/functions/create-checkout: a one-time coupon): "First month $1", or the annual cut. */
+export const promoLine = (cycle = "month") => (cycle === "year" ? `${PROMO.annualPercentOff}% off year one` : `First month $${PROMO.firstMonthPrice}`);
+
+/** Short highlight list shown on each plan card, upgrade perk card and landing plan, worked out from the plan's limits. Where the work is kept is always said:
+ * Free and Pro keep jobs, clients and templates in this browser (only a cloud-sync plan saves them to the account). */
 export function planBullets(tierKey) {
-  const l = TIERS[tierKey].limits;
-  if (tierKey === "free") {
-    return [
-      `${l.clients} clients`,
-      `${l.templates} templates`,
-      `${l.historyDays}-day job history`,
-      `${l.pdfsPerDay} PDF invoices a day`,
-    ];
-  }
-  if (tierKey === "pro") {
-    return [
-      `${l.clients} clients`,
-      `${l.templates} templates`,
-      `${l.historyDays}-day job history`,
-      `${l.pdfsPerDay} PDF invoices a day`,
-      "Offline calculator",
-      "Basic export",
-    ];
-  }
-  return [
-    `${l.clients} clients and templates`,
-    `${l.historyDays}-day job history`,
-    `${l.pdfsPerDay} invoices a day`,
-    "Cloud sync and analytics",
-    "CSV export and white-label invoices",
-    "Priority support",
-  ];
+  const l = TIERS[tierKey].limits, out = [];
+  if (l.clients === l.templates) out.push(`${count(l.clients)} clients and templates`);
+  else out.push(`${count(l.clients)} clients`, `${count(l.templates)} templates`);
+  out.push(`${l.historyDays}-day job history`, `${count(l.pdfsPerDay)} PDF invoices a day`);
+  if (!l.cloudSync) out.push("Saved in this browser");
+  if (l.cloudSync && l.analytics) out.push("Cloud sync and analytics");
+  else { if (l.cloudSync) out.push("Cloud sync"); if (l.analytics) out.push("Analytics"); }
+  if (l.csvExport && l.whiteLabel) out.push("CSV export and white-label invoices");
+  else { if (l.csvExport) out.push("CSV export"); if (l.whiteLabel) out.push("White-label invoices"); }
+  if (l.prioritySupport) out.push("Priority support");
+  return out;
 }

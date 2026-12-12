@@ -64,6 +64,7 @@
 .cmp [data-plan="pro"] { --plan-fill: var(--butter); }
 .cmp [data-plan="agency"] { --plan-fill: var(--lilac); }
 .cmp-val { font: 400 clamp(20px, 2.4vw, 26px)/1 var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
+.cmp-word { font-size: 14px; font-weight: 700; color: var(--ink); }
 .cmp-yes, .cmp-no { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; }
 .cmp-yes { color: var(--mint-deep); }
 .cmp-no { color: var(--ink-2); }

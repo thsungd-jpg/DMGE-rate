@@ -100,7 +100,7 @@ export default function HistoryScreen({ ctx }) {
     <Screen
       className="jb-screen"
       title={<>Your <em>jobs</em></>}
-      subtitle="Every quote you have saved, with its invoice and payment status. Open one to edit the invoice and email it."
+      subtitle={`Every quote you have saved, with its invoice and payment status. Open one to edit the invoice and email it.${TIERS[userTier]?.limits.cloudSync ? "" : " They are saved in this browser."}`}
       actions={headerActions}
     >
       {!hasJobs && (

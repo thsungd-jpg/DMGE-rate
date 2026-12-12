@@ -1,14 +1,14 @@
 // What the landing says about DMGE, worked out from the app's own data so it cannot drift from the product:
 //   EXAMPLE  a real quote: a starter rate from the craft data, priced by the same engine the Quote page uses (calcPrice);
 //   CRAFTS   how many fields and roles the Quote page offers, and a few real role names;
-//   PLANS    the tiers' list prices and limits (src/utils/subscription.js), the numbers the in-app Plans page shows.
+//   PLANS    the tiers' list prices, offer and perks, from the same source as the in-app Plans page and upgrade dialog (src/screens/plans/planData.js).
 // Only the wording is typed in here; every figure is computed. Change a starter rate, a multiplier or a tier limit and the landing follows.
-// (Left out on purpose: "Basic export", whose accuracy is still open in PRODUCT.md, and "Offline calculator", which every plan has, so it is not a Pro perk.)
 import rolesData from "../processed_roles.json";
 import { buildRoleData } from "../data/allRoles";
 import { FEATURED } from "../data/featuredCrafts";
 import { calcPrice, clientMods, usageFactor } from "../utils/pricing";
 import { TIERS } from "../utils/subscription";
+import { planBullets, promoLine } from "../screens/plans/planData";
 
 // ── the example quote: a commercial photo day for a startup client, one year of usage ──
 const photo = FEATURED["Featured Crafts"].roles.find((r) => r.name === "Photography");
@@ -43,26 +43,13 @@ const SHOWN = ["Photography", "Logo Designer", "Music Producer / Beatmaker", "Ta
   .filter((name) => roleNames.has(name));
 export const CRAFTS = { fields: Object.keys(fields).length, roles: roleCount, shown: SHOWN, more: roleCount - SHOWN.length };
 
-// ── the plans ──
-const limits = (k) => TIERS[k].limits;
-const perDay = (k) => `${limits(k).pdfsPerDay} PDF invoices a day`;
-const basics = (k) => [`${limits(k).clients} clients`, `${limits(k).templates} templates`, `${limits(k).historyDays}-day job history`, perDay(k)];
-function agencyBullets() {
-  const l = limits("agency"), out = [];
-  out.push(l.clients === l.templates ? `${l.clients} clients and templates` : `${l.clients} clients`, ...(l.clients === l.templates ? [] : [`${l.templates} templates`]));
-  out.push(perDay("agency"));
-  if (l.cloudSync && l.analytics) out.push("Cloud sync and analytics");
-  else { if (l.cloudSync) out.push("Cloud sync"); if (l.analytics) out.push("Analytics"); }
-  if (l.csvExport && l.whiteLabel) out.push("CSV export and white-label invoices");
-  else { if (l.csvExport) out.push("CSV export"); if (l.whiteLabel) out.push("White-label invoices"); }
-  if (l.prioritySupport) out.push("Priority support");
-  return out;
-}
-export const PLANS = [
-  { key: "free", name: "Free", monthly: 0, annual: 0, bullets: basics("free") },
-  { key: "pro", name: "Pro", monthly: TIERS.pro.prices.monthly, annual: TIERS.pro.prices.annual, bullets: basics("pro") },
-  { key: "agency", name: "Agency", monthly: TIERS.agency.prices.monthly, annual: TIERS.agency.prices.annual, bullets: agencyBullets() },
-];
+// ── the plans: the same bullets and offer the app shows ──
+export const PLANS = ["free", "pro", "agency"].map((key) => ({
+  key, name: TIERS[key].name,
+  monthly: TIERS[key].prices?.monthly || 0, annual: TIERS[key].prices?.annual || 0,
+  offer: TIERS[key].prices ? promoLine("month") : null,
+  bullets: planBullets(key),
+}));
 
 /** $1,920 (whole dollars), as the Quote page shows prices. */
 export const dollars = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");

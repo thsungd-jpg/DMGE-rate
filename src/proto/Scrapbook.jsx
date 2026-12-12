@@ -406,9 +406,11 @@ export default function Scrapbook() {
 
   return (
     <div className="sb-root" ref={root} onPointerDown={splat}>
-      {/* The way in, top right on every screen of the story: "Start pricing" (butter, and first for the keyboard and screen readers) beside "Sign in". Both go
-          straight to their page with no dive: they are the shortcut. The dive belongs to the story's own button at its end, and to "Start free" under the plans. */}
+      {/* The way in, top right on every screen of the story: "Start pricing" (butter, and first for the keyboard) beside "Sign in". Both go straight to their
+          page with no dive: they are the shortcut. The dive belongs to the story's own button at its end, and to "Start free" under the plans. Top left, the
+          name of the place (not a link: this is its home), as the app's top bar has it; on a phone only the mark, so the two buttons keep their room. */}
       <header className="sb-top">
+        <span className="sb-brand" role="img" aria-label="DMGE"><Wordmark size={18} color="#F6F0FF" /></span>
         <a className="sb-start" href={NEXT}>Start pricing</a>
         <a className="sb-signin" href={SIGN_IN}>Sign in</a>
       </header>
@@ -491,6 +493,7 @@ export default function Scrapbook() {
                 <h3 id={`sb-plan-${p.key}`}>{p.name}</h3>
                 <p className="sb-plan-price">{dollars(p.monthly)}{p.monthly > 0 && <small>a month</small>}</p>
                 {p.monthly > 0 ? <p className="sb-plan-alt">or {dollars(p.annual)} a year</p> : <p className="sb-plan-pill">Free forever</p>}
+                {p.offer && <p className="sb-plan-pill">{p.offer}</p>}
                 <ul>{p.bullets.map((b) => <li key={b}>{b}</li>)}</ul>
               </article>
             ))}
