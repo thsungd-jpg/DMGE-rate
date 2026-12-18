@@ -1509,9 +1509,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
   const fmtDate = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const windowedJobs = getJobsWithinWindow(jobs, userTier);
   const dashboardJobCount = TIERS[userTier]?.limits.historyDays === Infinity ? jobs.length : windowedJobs.length;
-  const historyJobs = windowedJobs;
-  const totalBilled = historyJobs.reduce((s, j) => s + (Number(j.price) || 0), 0);
-  const avgJob = historyJobs.length ? Math.round(totalBilled / historyJobs.length) : 0;
+  const historyJobs = windowedJobs; // Jobs works out what was billed from these (only jobs marked Sent or Paid count: src/screens/HistoryScreen.jsx)
 
   const filteredJobs = historyJobs.filter(j => jobStatusFilter === "all" || j.status === jobStatusFilter);
 
@@ -1643,7 +1641,6 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     setStep: goStep,
     templates,
     todayPdfCount,
-    totalBilled,
     upgradeFeature,
     userTier,
     windowedJobs,

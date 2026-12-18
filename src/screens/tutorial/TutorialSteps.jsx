@@ -32,7 +32,7 @@ function ArtCraft() {
 function ArtContext() {
   const rows = [
     { label: "Complexity", opts: ["Simple", "Standard", "Complex"], on: 1 },
-    { label: "Usage", opts: ["Personal", "Commercial", "Exclusive"], on: 1 },
+    { label: "Usage", opts: ["Personal", "Commercial", "Sole use"], on: 1 },
     { label: "Client", opts: ["Individual", "Startup", "Corporate"], on: 2 },
   ];
   return (

@@ -5,6 +5,17 @@ export const usageRightsMods = { Personal: 1.0, Commercial: 1.6, "Merch/Print": 
 export const usageTermMods = { "30 days": 0.5, "1 year": 1.0, "3 years": 1.6, Perpetual: 3.0 };
 export const EXCLUSIVITY_MOD = 1.5;
 
+// The words people read for these choices. The usage keys are stored on saved jobs, templates and clients, so they never change. The "Exclusive" scope
+// reads "Sole use": no one but the client may use the work. Keeping the client's competitors out (EXCLUSIVITY_MOD, the Rights step's Competitors choice)
+// is a smaller promise with its own name, so the two are never both called "Exclusive".
+const USAGE_NAMES = { Exclusive: "Sole use" };
+export const usageLabel = (usage) => USAGE_NAMES[usage] || usage;
+export const KEPT_OUT = "competitors kept out";
+/** How the work may be used, in words, for the price summary, the copied quote and the invoice: only what was picked. */
+export function usageWords({ usage, usageTerm, exclusive }) {
+  return [usage && usageLabel(usage), usageTerm, exclusive && KEPT_OUT].filter(Boolean);
+}
+
 // Crafts that sell usage licences (photo, video, film, illustration). Other crafts keep the single scope multiplier.
 const LICENSING_CATEGORIES = ["Film And Tv", "Visual And Graphic Arts"];
 const LICENSING_ROLE = /photo|video|film|cinemat|illustrat|director|editor|animat/i;

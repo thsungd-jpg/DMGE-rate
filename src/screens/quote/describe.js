@@ -21,7 +21,8 @@ export const USAGE = {
   Personal: "The client uses the work for themselves, not to promote or sell anything. The baseline.",
   Commercial: "The client uses the work to promote or sell something: ads, a website, a product page. Priced 1.6 times personal use.",
   "Merch/Print": "The work is printed on things that are sold, like shirts, posters or packaging. Priced 1.9 times personal use.",
-  Exclusive: "Only the client may use the work: you cannot resell or reuse it. Priced 2.5 times personal use.",
+  // shown as "Sole use" (usageLabel in src/utils/pricing.js); the key stays "Exclusive" because saved jobs, templates and clients store it
+  Exclusive: "No one but the client may use the work, competitors included: you cannot resell or reuse it. Priced 2.5 times personal use.",
 };
 
 export const TERM = {
@@ -31,10 +32,13 @@ export const TERM = {
   Perpetual: "No end date. Priced 3 times a year, because you give up every future sale of it.",
 };
 
+// The Competitors choice (form.exclusive): whether you promise not to license the work to the client's competitors. Smaller than Sole use, which keeps
+// everyone else out too.
 export const EXCLUSIVITY = {
-  "Not exclusive": "The client's competitors may license or use similar work from you.",
-  Exclusive: "No competitor of the client may use it. Adds 50% to the price.",
+  Allowed: "You may also license the work to the client's competitors. The baseline.",
+  "Kept out": "You won't license the work to the client's competitors; anyone else still may. Adds 50% to the price.",
 };
+export { usageLabel } from "../../utils/pricing";
 
 export const EXPERIENCE = {
   "Starting out": "New to charging for this, or still building a portfolio. A typical rate times 0.75.",

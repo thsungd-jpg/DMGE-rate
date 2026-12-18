@@ -61,10 +61,10 @@ export function statusPill(status) {
   return STATUS[status] || ["ink", String(status || "Pending").replace(/_/g, " ")];
 }
 
-/** Options for a PSelect, keeping a stored value that is not in the standard list selectable. */
-export function selectOptions(keys, current) {
+/** Options for a PSelect, keeping a stored value that is not in the standard list selectable. `labelOf` names a stored key ("Exclusive" reads "Sole use"). */
+export function selectOptions(keys, current, labelOf = (k) => k) {
   const list = current && !keys.includes(current) ? [...keys, current] : keys;
-  return list.map((k) => ({ label: k, value: k }));
+  return list.map((k) => ({ label: labelOf(k), value: k }));
 }
 
 /** The app shell scrolls inside .app-wrapper (the window itself does not scroll). */

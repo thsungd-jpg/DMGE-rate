@@ -1,3 +1,4 @@
+import { usageWords } from "../../utils/pricing";
 import { modelKind, sizesOf, unitNoun } from "../../utils/rateModels";
 import { countOf, money } from "./common";
 
@@ -8,7 +9,7 @@ import { countOf, money } from "./common";
  *
  *   Photography · Standard Session
  *   2 hours
- *   Usage: Commercial, 1 year, exclusive
+ *   Usage: Commercial, 1 year, competitors kept out
  *   1 revision included
  *   Creative fee $168 + usage licence $235
  *   Total: $403
@@ -19,7 +20,7 @@ export function quoteText({ role, model, form, price, tier, licensing, term, mat
   const percent = modelKind(model) === "percent" && !!form.deal;
   const lines = [`${role.name} · ${model.type}${form.size && sizesOf(model) ? ` · ${form.size}` : ""}`];
   lines.push(percent ? `${Number(form.deal.pct ?? model.base)}% of ${money(form.deal.amount)}` : countOf(form.units, noun));
-  const use = [form.usage, licensing && term, licensing && form.exclusive && "exclusive"].filter(Boolean).join(", ");
+  const use = usageWords({ usage: form.usage, usageTerm: licensing && term, exclusive: licensing && form.exclusive }).join(", ");
   if (use) lines.push(`Usage: ${use}`);
   const rev = form.revisions === "" || form.revisions == null ? NaN : Number(form.revisions);
   if (Number.isFinite(rev)) lines.push(rev === 0 ? "No revisions included" : `${rev} ${rev === 1 ? "revision" : "revisions"} included`);
