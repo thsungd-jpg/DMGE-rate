@@ -46,6 +46,8 @@
 @media (min-width: 900px) { .ins-charts { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
 .ins-chart { min-width: 0; }
 .ins-canvas { position: relative; height: clamp(240px, 32vw, 320px); }
+/* the revenue card with nothing billed in range: a line in the chart's place, the same height, so the two trend cards stay level */
+.ins-chart-none { display: grid; place-items: center; min-height: clamp(240px, 32vw, 320px); margin: 0; padding: 0 12px; text-align: center; font-size: 14px; color: var(--ink-2); }
 
 .ins-details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
 .ins-details summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 700; color: var(--blue-deep); border-radius: 8px; }

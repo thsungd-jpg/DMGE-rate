@@ -1,6 +1,6 @@
-# Pricing maths change: for review before it ships
+# Pricing maths change: the client counts once
 
-Branch `maths/one-client-rate` (not merged, not live). Prices below are the fair price, computed by the old engine and the new one with the same inputs.
+Approved by the owner as built on 2026-12-18 and merged into `proto/scrapbook-landing` (live once that reaches main). Existing clients were not converted: one saved with its own rate on a type other than Individual now quotes lower, as the tables show. Saved jobs keep their prices. Prices below are the fair price, computed by the old engine and the new one with the same inputs.
 
 ## What changes
 

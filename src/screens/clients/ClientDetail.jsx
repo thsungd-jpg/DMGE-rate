@@ -4,6 +4,7 @@ import { Card, EmptyState, Pill, Row, Screen, SectionTitle, Stat } from "../../c
 import { PBtn } from "../../components/ui";
 import { IconArrowLeft, IconCalc, IconDelete, IconEdit, IconJobs } from "../../icons";
 import { clientRateOf, fmtDate, money, multiplierLabel, multiplierTone, statusPill } from "./format";
+import { billedHint, billedTotals } from "../history/statusModel";
 
 const RECENT = 5;
 
@@ -16,7 +17,7 @@ export default function ClientDetail({ client, jobs, onBack, onEdit, onUse, onDe
     () => [...jobs].sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0)),
     [jobs]
   );
-  const total = sorted.reduce((acc, j) => acc + (Number(j.price) || 0), 0);
+  const sums = billedTotals(sorted); // billed: quotes marked Sent or Paid, as on Jobs and in Insights
   const visible = showAll ? sorted : sorted.slice(0, RECENT);
 
   const name = (client.name || "Client").trim();
@@ -35,7 +36,7 @@ export default function ClientDetail({ client, jobs, onBack, onEdit, onUse, onDe
       }
     >
       <Card tone="glass" pad="lg" className="cli-stats">
-        <Stat label="Total billed" value={money(total)} tone="mint" hint={sorted.length ? "Across all quotes" : "Nothing quoted yet"} />
+        <Stat label="Total billed" value={money(sums.billed)} tone="mint" hint={sorted.length ? billedHint(sums, money) : "Nothing quoted yet"} />
         <Stat label="Quotes" value={sorted.length} hint={sorted.length === 1 ? "1 quote saved" : `${sorted.length} quotes saved`} />
         <Stat label="Rate multiplier" value={multiplierLabel(rate.mult)} tone="pink" hint={rate.own ? "Their own rate, in place of the client type's" : `From the client type, ${client.preferredClientType || "Individual"}`} />
       </Card>

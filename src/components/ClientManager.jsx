@@ -9,6 +9,7 @@ import ClientCard from '../screens/clients/ClientCard';
 import ClientDetail from '../screens/clients/ClientDetail';
 import ClientForm from '../screens/clients/ClientForm';
 import { scrollToTop } from '../screens/clients/format';
+import { isBilled } from '../screens/history/statusModel';
 import '../screens/clients/clients.css';
 
 export default function ClientManager({ clients, jobs, tier, onClientLimitReached, onUseClient, onSaveClient, onDeleteClient, onImportClients, onBack }) {
@@ -19,14 +20,14 @@ export default function ClientManager({ clients, jobs, tier, onClientLimitReache
   const [notice, setNotice] = useState(null);
   const fileRef = useRef(null);
 
-  // Quote count + total billed per client, computed once per jobs change.
+  // Quote count and what was billed per client (quotes marked Sent or Paid, as on Jobs: isBilled), computed once per jobs change.
   const jobsByClient = useMemo(() => {
     const m = new Map();
     for (const j of jobs || []) {
       if (j.clientId == null) continue;
       const s = m.get(j.clientId) || { count: 0, total: 0, list: [] };
       s.count += 1;
-      s.total += Number(j.price) || 0;
+      if (isBilled(j)) s.total += Number(j.price) || 0;
       s.list.push(j);
       m.set(j.clientId, s);
     }

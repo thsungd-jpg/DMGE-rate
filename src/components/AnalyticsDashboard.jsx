@@ -5,6 +5,7 @@ import { IconInsights, IconPlus } from "../icons";
 import { CategoryChart, RevenueChart, money } from "../screens/insights/charts";
 import { useChartTheme } from "../screens/insights/chartTheme";
 import { prettyCategory } from "../screens/quote/common";
+import { billedHint, billedTotals, isBilled } from "../screens/history/statusModel";
 import "../screens/insights.css";
 
 const DAY = 86400000;
@@ -15,8 +16,6 @@ const DATE_RANGES = [
   { label: "Last quarter", value: "quarter" },
   { label: "Last year", value: "year" },
 ];
-
-const isPaid = (job) => job.invoiceStatus === "paid" || !!job.paidAt;
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -133,16 +132,13 @@ export default function AnalyticsDashboard({ jobs, windowDays, onNewQuote }) {
     return filtered;
   }, [jobs, dateRange, categoryFilter]);
 
-  // Calculate metrics
+  // Calculate metrics. Billed, paid and outstanding are counted as on Jobs (billedTotals, history/statusModel.js): billed is what was invoiced, jobs marked
+  // Sent or Paid; outstanding is Sent and not yet paid; a Pending quote was never sent, so it is in none of them. The average runs over every quote, as on Jobs.
   const metrics = useMemo(() => {
-    const price = (job) => Number(job.price) || 0;
-    const totalRevenue = filteredJobs.reduce((sum, job) => sum + price(job), 0);
+    const sums = billedTotals(filteredJobs);
     const jobCount = filteredJobs.length;
-    const avgJobPrice = jobCount > 0 ? totalRevenue / jobCount : 0;
-
-    const paidJobs = filteredJobs.filter(isPaid);
-    const paidTotal = paidJobs.reduce((sum, job) => sum + price(job), 0);
-    const paidShare = totalRevenue > 0 ? paidTotal / totalRevenue : 0;
+    const avgJobPrice = jobCount > 0 ? sums.all / jobCount : 0;
+    const paidShare = sums.billed > 0 ? sums.paid / sums.billed : 0;
 
     // Jobs by category, biggest first
     const jobsByCategory = {};
@@ -155,11 +151,11 @@ export default function AnalyticsDashboard({ jobs, windowDays, onNewQuote }) {
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 
     return {
-      totalRevenue, avgJobPrice, jobCount,
-      paidTotal, paidCount: paidJobs.length, paidShare,
-      outstandingTotal: totalRevenue - paidTotal, outstandingCount: jobCount - paidJobs.length,
+      sums, billed: sums.billed, avgJobPrice, jobCount,
+      paidTotal: sums.paid, paidCount: sums.paidCount, paidShare,
+      outstandingTotal: sums.toCollect, outstandingCount: sums.toCollectCount,
       categoryRows,
-      revenue: buildRevenueSeries(filteredJobs),
+      revenue: buildRevenueSeries(filteredJobs.filter(isBilled)),
     };
   }, [filteredJobs]);
 
@@ -218,8 +214,8 @@ export default function AnalyticsDashboard({ jobs, windowDays, onNewQuote }) {
         <>
           <SectionTitle>At a glance</SectionTitle>
           <div className="ins-stats">
-            <Card><Stat label="Total billed" value={money(metrics.totalRevenue)} hint={`Across ${plural(metrics.jobCount, "job", "jobs")}`} /></Card>
-            <Card><Stat tone="blue" label="Average job" value={money(metrics.avgJobPrice)} hint="Per job" /></Card>
+            <Card><Stat label="Total billed" value={money(metrics.billed)} hint={billedHint(metrics.sums, money)} /></Card>
+            <Card><Stat tone="blue" label="Average job" value={money(metrics.avgJobPrice)} hint="Per quote, sent or not" /></Card>
             <Card><Stat tone="lilac" label="Jobs" value={metrics.jobCount} hint={`In ${plural(categoryRows.length, "category", "categories")}`} /></Card>
           </div>
 
@@ -227,26 +223,31 @@ export default function AnalyticsDashboard({ jobs, windowDays, onNewQuote }) {
             <div className="ins-card-head">
               <div>
                 <h3 id="ins-pay-title">Paid vs outstanding</h3>
-                <p>What has landed in your account and what is still waiting.</p>
+                <p>{metrics.billed > 0 ? "What has landed in your account and what is still waiting." : "Nothing is billed here yet. A job counts once its invoice is sent, or you mark it Sent on Jobs."}</p>
               </div>
-              <Pill tone="mint">{pctLabel(metrics.paidShare)} collected</Pill>
+              {metrics.billed > 0 && <Pill tone="mint">{pctLabel(metrics.paidShare)} collected</Pill>}
             </div>
             <div className="ins-pay-figures">
               <Stat tone="mint" label="Paid" value={money(metrics.paidTotal)} hint={plural(metrics.paidCount, "paid job", "paid jobs")} />
               <div className="ins-out"><Stat label="Outstanding" value={money(metrics.outstandingTotal)} hint={plural(metrics.outstandingCount, "job", "jobs") + " waiting"} /></div>
             </div>
-            <div
-              className="ins-split"
-              role="img"
-              aria-label={`Paid ${money(metrics.paidTotal)} (${pctLabel(metrics.paidShare)}), outstanding ${money(metrics.outstandingTotal)} (${pctLabel(1 - metrics.paidShare)})`}
-            >
-              {metrics.paidTotal > 0 && <i className="ins-split-paid" style={{ flexGrow: metrics.paidShare }} />}
-              {metrics.outstandingTotal > 0 && <i className="ins-split-out" style={{ flexGrow: 1 - metrics.paidShare }} />}
-            </div>
-            <ul className="ins-legend">
-              <li><span className="ins-dot ins-dot--paid" aria-hidden="true" />Paid, {pctLabel(metrics.paidShare)}</li>
-              <li><span className="ins-dot ins-dot--out" aria-hidden="true" />Outstanding, {pctLabel(1 - metrics.paidShare)}</li>
-            </ul>
+            {/* the split of what was billed; with nothing billed there is nothing to split (and "Outstanding, 100%" would be untrue) */}
+            {metrics.billed > 0 && (
+              <>
+                <div
+                  className="ins-split"
+                  role="img"
+                  aria-label={`Paid ${money(metrics.paidTotal)} (${pctLabel(metrics.paidShare)}), outstanding ${money(metrics.outstandingTotal)} (${pctLabel(1 - metrics.paidShare)})`}
+                >
+                  {metrics.paidTotal > 0 && <i className="ins-split-paid" style={{ flexGrow: metrics.paidShare }} />}
+                  {metrics.outstandingTotal > 0 && <i className="ins-split-out" style={{ flexGrow: 1 - metrics.paidShare }} />}
+                </div>
+                <ul className="ins-legend">
+                  <li><span className="ins-dot ins-dot--paid" aria-hidden="true" />Paid, {pctLabel(metrics.paidShare)}</li>
+                  <li><span className="ins-dot ins-dot--out" aria-hidden="true" />Outstanding, {pctLabel(1 - metrics.paidShare)}</li>
+                </ul>
+              </>
+            )}
           </Card>
 
           <SectionTitle>Trends</SectionTitle>
@@ -258,14 +259,20 @@ export default function AnalyticsDashboard({ jobs, windowDays, onNewQuote }) {
                   <p>Billed per {revenueUnit}</p>
                 </div>
               </div>
-              <div className="ins-canvas">
-                <RevenueChart points={revenue.points} t={chartTheme} ariaLabel={revenueAria} />
-              </div>
-              <DataTable
-                caption={`Revenue per ${revenueUnit}`}
-                head={[revenue.unit === "week" ? "Week of" : "Month", "Billed", "Jobs"]}
-                rows={revenue.points.map((p) => [p.label, money(p.total), p.count])}
-              />
+              {revenue.points.length > 0 ? (
+                <>
+                  <div className="ins-canvas">
+                    <RevenueChart points={revenue.points} t={chartTheme} ariaLabel={revenueAria} />
+                  </div>
+                  <DataTable
+                    caption={`Revenue per ${revenueUnit}`}
+                    head={[revenue.unit === "week" ? "Week of" : "Month", "Billed", "Jobs"]}
+                    rows={revenue.points.map((p) => [p.label, money(p.total), p.count])}
+                  />
+                </>
+              ) : (
+                <p className="ins-chart-none">Nothing billed in this range yet. Jobs show here once their invoices are sent.</p>
+              )}
             </Card>
 
             <Card as="section" aria-labelledby="ins-cat-title" className="ins-chart">

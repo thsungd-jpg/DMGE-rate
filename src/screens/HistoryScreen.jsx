@@ -7,7 +7,7 @@ import JobCard from "./history/JobCard";
 import BulkSend from "./history/BulkSend";
 import { BATCH_MAX } from "./history/bulkInvoices";
 import useJobActions from "./history/useJobActions";
-import { fmtMoney, normalizeStatus, STATUS_META } from "./history/statusModel";
+import { billedHint, billedTotals, fmtMoney, normalizeStatus, STATUS_META } from "./history/statusModel";
 import "./history.css";
 
 // Screen for tab "history" (Jobs): summary, status filter and the list of saved quotes / invoices.
@@ -59,15 +59,10 @@ export default function HistoryScreen({ ctx }) {
   const filter = ["all", "pending", "in_progress", "completed"].includes(jobStatusFilter) ? jobStatusFilter : "all";
   const visible = filter === "all" ? rows : rows.filter((r) => r.status === filter);
 
-  // Billed is what was invoiced: a job counts once it is marked Sent (its invoice went out) or Paid. A Pending quote was never sent, so it is not billed;
-  // the hint gives its total apart. The average still runs over every quote, and its hint says so, since it can now read larger than Total billed.
-  const totalOf = (status) => rows.reduce((s, r) => (r.status === status ? s + (Number(r.j.price) || 0) : s), 0);
-  const paid = totalOf("completed"), toCollect = totalOf("in_progress"), notSent = totalOf("pending");
-  const billed = paid + toCollect;
-  const avg = rows.length ? Math.round((billed + notSent) / rows.length) : 0;
-  const billedHint = billed > 0
-    ? [paid > 0 && `${fmtMoney(paid)} paid`, `${fmtMoney(toCollect)} to collect`, notSent > 0 && `${fmtMoney(notSent)} not sent yet`].filter(Boolean).join(" · ")
-    : notSent > 0 ? `${fmtMoney(notSent)} in quotes, none sent yet` : "Nothing sent yet";
+  // Billed is what was invoiced: jobs marked Sent or Paid (billedTotals in history/statusModel.js, which a client's page and card and Insights read too).
+  // The hint gives unsent quotes apart. The average still runs over every quote, and its hint says so, since it can read larger than Total billed.
+  const sums = billedTotals(historyJobs);
+  const avg = rows.length ? Math.round(sums.all / rows.length) : 0;
 
   const windowDays = TIERS[userTier]?.limits.historyDays;
   const windowLabel = Number.isFinite(windowDays) ? `Last ${windowDays} days` : "All time";
@@ -134,7 +129,7 @@ export default function HistoryScreen({ ctx }) {
       {historyJobs.length > 0 && (
         <>
           <Card className="jb-stats" pad="lg">
-            <Stat label="Total billed" value={fmtMoney(billed)} hint={billedHint} />
+            <Stat label="Total billed" value={fmtMoney(sums.billed)} hint={billedHint(sums)} />
             <Stat label="Average job" value={fmtMoney(avg)} hint={"Per quote, sent or not"} />
             <Stat label="Jobs" value={String(rows.length)} hint={windowLabel} />
           </Card>
