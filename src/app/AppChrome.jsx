@@ -11,6 +11,24 @@ import "../styles/appchrome.css";
 
 const TIER_ICON = { free: IconTierFree, pro: IconTierPro, agency: IconTierAgency };
 
+/**
+ * "Skip to content": the first stop for Tab on every app page, a guest's too. Out of sight until it has focus, then a butter pill over the top bar's brand.
+ * It takes the focus past the top bar to the page's title (a screen reader says which page this is), so the next Tab is the page's first control; the
+ * dock comes after the page. The focus moves by script: a #fragment in the address would be a history entry of its own, and Back and Forward walk the
+ * app's pages (App.jsx).
+ */
+export function SkipToContent({ to = "app-main" }) {
+  const skip = (e) => {
+    const main = document.getElementById(to);
+    if (!main) return;
+    e.preventDefault();
+    const target = main.querySelector("h1") || main;
+    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1"); // a title takes focus from a script, not from Tab
+    target.focus();
+  };
+  return <a className="app-skip" href={`#${to}`} onClick={skip}>Skip to content</a>;
+}
+
 /** Fixed top bar: brand, your rate (editable, Quote page only), plan chip (or, for a guest, Sign up), day/night toggle. */
 export function AppTopBar({ tab, userTier, setTab, brand, baseRate, baseRateHasCents, onBaseRateChange, onSignUp }) {
   const [editing, setEditing] = useState(false);
@@ -96,9 +114,11 @@ export function AppDock({ tab, setTab, canViewInsights, onLockedInsights, jobCou
   const [sheet, setSheet] = useState(false);
   const sheetRef = useRef(null);
 
-  // Wider screens: the dock slides away after a moment and comes back when the pointer touches the bottom edge, when it is tabbed to, or from the handle (touch
-  // and keyboard). It shows for a few seconds on every page change, so people learn where it went. The phone tab bar never hides: names and places stay put.
-  // The Quote step bar follows either via <html data-dock> (shown, hidden or tabbar).
+  // Wider screens: the dock slides away after a moment and comes back when the pointer touches the bottom edge, from the handle (pointer and touch), or when
+  // the keyboard reaches it. Out of sight it stays in its place in the Tab order and the accessibility tree, so Tab and screen readers still find all seven
+  // places; keyboard focus inside brings it back at once (src/styles/dock.css) and holds it while it stays. It shows for a few seconds on every page change,
+  // so people learn where it went. The phone tab bar never hides: names and places stay put. The Quote step bar follows via <html data-dock> (shown,
+  // hidden or tabbar).
   const [shown, setShown] = useState(true);
   const wrapRef = useRef(null), timer = useRef(0), hover = useRef(false), focused = useRef(false), sheetOpen = useRef(false), barRef = useRef(tabBar);
   sheetOpen.current = sheet;
@@ -181,8 +201,10 @@ export function AppDock({ tab, setTab, canViewInsights, onLockedInsights, jobCou
       >
         <FloatingDock position="bottom" items={items} activeId={active} onSelect={select} ariaLabel="App navigation" className={tabBar ? "lq-dock--tabbar" : ""} />
         {!tabBar && (
+          // for the pointer and touch, and by name for voice control and screen readers; no stop for Tab, which reaches the places themselves (a Tab stop
+          // here used to bring the dock back, hide the handle under the focus and drop the focus to the page)
           <button
-            type="button" className="lq-dock-handle" aria-label="Show navigation" aria-expanded={shown}
+            type="button" className="lq-dock-handle" tabIndex={-1} aria-label="Show navigation" aria-expanded={shown}
             onClick={(e) => { reveal(4500); if (e.detail === 0) requestAnimationFrame(() => wrapRef.current?.querySelector('[aria-current="page"]')?.focus()); }}
           ><i /></button>
         )}
