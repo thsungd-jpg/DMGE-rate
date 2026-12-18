@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { usageLabel } from "../../utils/pricing";
 import { Card, EmptyState, Pill, Row, Screen, SectionTitle, Stat } from "../../components/kit";
 import { PBtn } from "../../components/ui";
 import { IconArrowLeft, IconCalc, IconDelete, IconEdit, IconJobs } from "../../icons";
@@ -104,7 +105,7 @@ export default function ClientDetail({ client, jobs, onBack, onEdit, onUse, onDe
             <h2 className="cli-card-h">Quote defaults</h2>
             <ul className="cli-prefs" aria-label="Quote defaults">
               <li><Pill tone="blue">{client.preferredComplexity || "Standard"}</Pill></li>
-              <li><Pill tone="lilac">{client.preferredUsageRights || "Personal"}</Pill></li>
+              <li><Pill tone="lilac">{usageLabel(client.preferredUsageRights || "Personal")}</Pill></li>
               <li><Pill tone="mint">{client.preferredClientType || "Individual"}</Pill></li>
               <li><Pill tone={multiplierTone(rate.mult)}>{multiplierLabel(rate.mult)} rate</Pill></li>
             </ul>

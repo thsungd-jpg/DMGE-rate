@@ -1,5 +1,5 @@
 // Default invoice line items for a saved job. They always add up to the quoted price (job.price).
-import { usageFactor } from "./pricing";
+import { usageFactor, usageLabel, usageWords } from "./pricing";
 
 /** What the client reads for the job: the craft and the way of charging ("Photography · Standard Session"), as on the job card and in Copy quote. */
 export const jobTitle = (job) => [job.role, job.model].filter(Boolean).join(" · ") || "Services";
@@ -23,7 +23,7 @@ export function buildInvoiceItems(job) {
   const license = licensed ? Math.round(main * (1 - 1 / uf) * 100) / 100 : 0;
   const creative = Math.round((main - license) * 100) / 100;
   // only what the quote picked: a choice clicked off on the Quote page (null, "doesn't apply") is not named, rather than shown as the default
-  const detail = [job.complexity, job.usage].filter(Boolean).join(", ");
+  const detail = [job.complexity, job.usage && usageLabel(job.usage)].filter(Boolean).join(", ");
 
   items.push({
     id: "primary",
@@ -38,7 +38,7 @@ export function buildInvoiceItems(job) {
     items.push({
       id: "license",
       desc: "Usage licence",
-      note: [job.usage, job.usageTerm, job.exclusive && "exclusive"].filter(Boolean).join(", "),
+      note: usageWords(job).join(", "),
       qty: 1,
       rate: license,
       amount: license,

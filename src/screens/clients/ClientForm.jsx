@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Card, Field } from "../../components/kit";
 import { PBtn, PInput, PSelect } from "../../components/ui";
-import { clientMods, complexityMods, usageRightsMods } from "../../utils/pricing";
+import { clientMods, complexityMods, usageLabel, usageRightsMods } from "../../utils/pricing";
 import { selectOptions } from "./format";
 
 const COMPLEXITY = Object.keys(complexityMods);
@@ -9,11 +9,11 @@ const USAGE = Object.keys(usageRightsMods);
 const CLIENT_TYPES = Object.keys(clientMods);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function Pick({ label, value, onChange, keys }) {
+function Pick({ label, value, onChange, keys, labelOf }) {
   return (
     <Field label={label}>
       <div role="group" aria-label={label}>
-        <PSelect label={label} value={value} onChange={onChange} options={selectOptions(keys, value)} iconType="none" style={{ marginBottom: 0 }} />
+        <PSelect label={label} value={value} onChange={onChange} options={selectOptions(keys, value, labelOf)} iconType="none" style={{ marginBottom: 0 }} />
       </div>
     </Field>
   );
@@ -85,7 +85,7 @@ export default function ClientForm({ initial, onSave, onCancel }) {
           <p className="cli-form-p">These fill in the Quote page when you pick this client for a new quote.</p>
           <div className="cli-form-grid cli-form-grid--3">
             <Pick label="Complexity" value={form.preferredComplexity} onChange={set("preferredComplexity")} keys={COMPLEXITY} />
-            <Pick label="Usage rights" value={form.preferredUsageRights} onChange={set("preferredUsageRights")} keys={USAGE} />
+            <Pick label="Usage rights" value={form.preferredUsageRights} onChange={set("preferredUsageRights")} keys={USAGE} labelOf={usageLabel} />
             <Pick label="Client type" value={form.preferredClientType} onChange={set("preferredClientType")} keys={CLIENT_TYPES} />
           </div>
         </div>

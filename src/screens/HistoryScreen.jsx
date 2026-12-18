@@ -24,7 +24,6 @@ export default function HistoryScreen({ ctx }) {
     setTab,
     setUpgradeFeature,
     todayPdfCount,
-    totalBilled,
     userTier,
   } = ctx;
 
@@ -60,8 +59,15 @@ export default function HistoryScreen({ ctx }) {
   const filter = ["all", "pending", "in_progress", "completed"].includes(jobStatusFilter) ? jobStatusFilter : "all";
   const visible = filter === "all" ? rows : rows.filter((r) => r.status === filter);
 
-  const paid = rows.reduce((s, r) => (r.status === "completed" ? s + (Number(r.j.price) || 0) : s), 0);
-  const avg = rows.length ? Math.round(totalBilled / rows.length) : 0;
+  // Billed is what was invoiced: a job counts once it is marked Sent (its invoice went out) or Paid. A Pending quote was never sent, so it is not billed;
+  // the hint gives its total apart. The average still runs over every quote, and its hint says so, since it can now read larger than Total billed.
+  const totalOf = (status) => rows.reduce((s, r) => (r.status === status ? s + (Number(r.j.price) || 0) : s), 0);
+  const paid = totalOf("completed"), toCollect = totalOf("in_progress"), notSent = totalOf("pending");
+  const billed = paid + toCollect;
+  const avg = rows.length ? Math.round((billed + notSent) / rows.length) : 0;
+  const billedHint = billed > 0
+    ? [paid > 0 && `${fmtMoney(paid)} paid`, `${fmtMoney(toCollect)} to collect`, notSent > 0 && `${fmtMoney(notSent)} not sent yet`].filter(Boolean).join(" · ")
+    : notSent > 0 ? `${fmtMoney(notSent)} in quotes, none sent yet` : "Nothing sent yet";
 
   const windowDays = TIERS[userTier]?.limits.historyDays;
   const windowLabel = Number.isFinite(windowDays) ? `Last ${windowDays} days` : "All time";
@@ -128,8 +134,8 @@ export default function HistoryScreen({ ctx }) {
       {historyJobs.length > 0 && (
         <>
           <Card className="jb-stats" pad="lg">
-            <Stat label="Total billed" value={fmtMoney(totalBilled)} hint={paid > 0 ? `${fmtMoney(paid)} paid · ${fmtMoney(Math.max(0, totalBilled - paid))} to collect` : `${fmtMoney(totalBilled)} to collect`} />
-            <Stat label="Average job" value={fmtMoney(avg)} hint="Per quote" />
+            <Stat label="Total billed" value={fmtMoney(billed)} hint={billedHint} />
+            <Stat label="Average job" value={fmtMoney(avg)} hint={"Per quote, sent or not"} />
             <Stat label="Jobs" value={String(rows.length)} hint={windowLabel} />
           </Card>
 

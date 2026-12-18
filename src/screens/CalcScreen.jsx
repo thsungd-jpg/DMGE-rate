@@ -4,6 +4,7 @@ import { Screen, Card, Pill, Field, Segmented, IconBtn } from "../components/kit
 import { clientAdjustment, clientMods, complexityMods, hasLicensing, usageRightsMods, usageTermMods, EXCLUSIVITY_MOD } from "../utils/pricing";
 import { IconStar, IconCheck, IconVolume, IconVolumeOff, IconBook, IconPlus, IconCopy } from "../icons";
 import "./calc.css";
+import { usageLabel, usageWords } from "../utils/pricing";
 
 const money = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");
 
@@ -152,7 +153,7 @@ export default function CalcScreen({ ctx }) {
           <Guided step="usage" glowStep={glowStep} advance={advanceGlow} label={guideLabel.usage}>
             <Card pad="lg">
               <Step n="03" title="Usage rights" hint="Personal is one-time use; commercial grants broader rights." />
-              <OptionGrid options={usageRightsMods} value={form.usage} onChange={(v) => { set("usage")(v); advanceGlow("usage"); }} activeColor="var(--mint)" activeShadow="var(--mint-deep)" />
+              <OptionGrid options={usageRightsMods} labelOf={usageLabel} value={form.usage} onChange={(v) => { set("usage")(v); advanceGlow("usage"); }} activeColor="var(--mint)" activeShadow="var(--mint-deep)" />
               {licensing && (
                 <div className="calc-license">
                   <Field label="Licence term" hint="How long the client may use the work.">
@@ -163,12 +164,12 @@ export default function CalcScreen({ ctx }) {
                       options={Object.keys(usageTermMods).map((k) => ({ value: k, label: k }))}
                     />
                   </Field>
-                  <Field label="Category exclusivity" hint={`The client's competitors may not license it. Adds ${Math.round((EXCLUSIVITY_MOD - 1) * 100)}%.`}>
+                  <Field label="Competitors" hint={`Kept out: you won't license the work to the client's competitors. Adds ${Math.round((EXCLUSIVITY_MOD - 1) * 100)}%.${form.usage === "Exclusive" ? " Sole use already keeps them out." : ""}`}>
                     <Segmented
-                      ariaLabel="Category exclusivity"
+                      ariaLabel="Competitors"
                       value={!!form.exclusive}
                       onChange={(v) => { setForm((f) => ({ ...f, exclusive: v })); setPrice(null); }}
-                      options={[{ value: false, label: "Not exclusive" }, { value: true, label: "Exclusive" }]}
+                      options={[{ value: false, label: "Allowed" }, { value: true, label: "Kept out" }]}
                     />
                   </Field>
                 </div>
@@ -260,7 +261,7 @@ export default function CalcScreen({ ctx }) {
               <Pill tone="butter">{form.units} {unitLabel}</Pill>
               <Pill tone="butter">{form.complexity}</Pill>
               <Pill tone="blue">{form.clientType}</Pill>
-              <Pill tone="mint">{form.usage}{licensing ? ` · ${term}` : ""}{licensing && form.exclusive ? " · exclusive" : ""}</Pill>
+              <Pill tone="mint">{usageWords({ usage: form.usage, usageTerm: licensing && term, exclusive: licensing && form.exclusive }).join(" · ")}</Pill>
               {form.rush && <Pill tone="pink">Rush</Pill>}
               {form.buffer > 0 && <Pill tone="butter">Buffer +{form.buffer}%</Pill>}
               {materialsCost > 0 && <Pill tone="lilac">Supplies {money(materialsCost)}</Pill>}

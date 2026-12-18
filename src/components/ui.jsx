@@ -349,7 +349,7 @@ export function MatChip({ mat, qty, onAdd, onRemove, onCostChange, accent, bg })
   );
 }
 
-export function OptionGrid({ options, value, onChange, cols = 4, activeColor, activeShadow }) {
+export function OptionGrid({ options, value, onChange, cols = 4, activeColor, activeShadow, labelOf = (k) => k }) {
   return (
     <div className="lq-optgrid">
       {Object.entries(options).map(([k, v]) => {
@@ -363,7 +363,7 @@ export function OptionGrid({ options, value, onChange, cols = 4, activeColor, ac
             onClick={() => onChange(k)}
             style={active ? { "--lq-fill": fill(activeColor || "var(--butter)"), "--lq-edge": edge(activeShadow || "var(--butter)") } : undefined}
           >
-            <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{k}</span>
+            <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{labelOf(k)}</span>
             <span className="lq-opt-mult">×{v}</span>
           </button>
         );

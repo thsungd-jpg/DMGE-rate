@@ -3,6 +3,7 @@ import { Card, IconBtn, Pill, Stat } from "../../components/kit";
 import { PBtn } from "../../components/ui";
 import { IconCalc, IconCopy, IconDelete, IconEdit, getCategoryIcon } from "../../icons";
 import { fmtDate, money, toneFor } from "./format";
+import { usageLabel } from "../../utils/pricing";
 import { prettyCategory } from "../quote/common";
 
 export default function TemplateCard({ t, index = 0, onUse, onDuplicate, onEdit, onDelete }) {
@@ -29,7 +30,7 @@ export default function TemplateCard({ t, index = 0, onUse, onDuplicate, onEdit,
       <ul className="tpl-pills" aria-label="Key settings">
         {units > 0 && <li><Pill tone="ink">{units} {units === 1 ? "unit" : "units"}</Pill></li>}
         {f.complexity && <li><Pill tone="blue">{f.complexity}</Pill></li>}
-        {f.usage && <li><Pill tone="lilac">{f.usage}</Pill></li>}
+        {f.usage && <li><Pill tone="lilac">{usageLabel(f.usage)}</Pill></li>}
         {f.clientType && <li><Pill tone="mint">{f.clientType}</Pill></li>}
         {f.rush && <li><Pill tone="pink" dot>Rush</Pill></li>}
         {materials > 0 && <li><Pill tone="butter">{materials} {materials === 1 ? "material" : "materials"}</Pill></li>}

@@ -1,18 +1,18 @@
 import React, { useRef, useState } from "react";
 import { Card, Field } from "../../components/kit";
 import { PBtn, PInput, PSelect } from "../../components/ui";
-import { clientMods, complexityMods, usageRightsMods } from "../../utils/pricing";
+import { clientMods, complexityMods, usageLabel, usageRightsMods } from "../../utils/pricing";
 import { selectOptions } from "./format";
 
 const COMPLEXITY = Object.keys(complexityMods);
 const USAGE = Object.keys(usageRightsMods);
 const CLIENT_TYPES = Object.keys(clientMods);
 
-function Pick({ label, value, onChange, keys }) {
+function Pick({ label, value, onChange, keys, labelOf }) {
   return (
     <Field label={label}>
       <div role="group" aria-label={label}>
-        <PSelect label={label} value={value} onChange={onChange} options={selectOptions(keys, value)} iconType="none" style={{ marginBottom: 0 }} />
+        <PSelect label={label} value={value} onChange={onChange} options={selectOptions(keys, value, labelOf)} iconType="none" style={{ marginBottom: 0 }} />
       </div>
     </Field>
   );
@@ -78,7 +78,7 @@ export default function TemplateEditor({ template, onSave, onCancel }) {
 
         <div className="tpl-form-grid">
           <Pick label="Complexity" value={complexity} onChange={setComplexity} keys={COMPLEXITY} />
-          <Pick label="Usage rights" value={usage} onChange={setUsage} keys={USAGE} />
+          <Pick label="Usage rights" value={usage} onChange={setUsage} keys={USAGE} labelOf={usageLabel} />
           <Pick label="Client type" value={clientType} onChange={setClientType} keys={CLIENT_TYPES} />
         </div>
 

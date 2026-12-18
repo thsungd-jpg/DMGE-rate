@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Go } from "../../world/controls";
-import { buildInvoiceFigures, EXCLUSIVITY_MOD, hasLicensing, usageRightsMods, usageTermMods } from "../../utils/pricing";
+import { buildInvoiceFigures, EXCLUSIVITY_MOD, hasLicensing, usageLabel, usageRightsMods, usageTermMods, usageWords } from "../../utils/pricing";
 import { modelKind, sizesOf, unitNoun } from "../../utils/rateModels";
 import { IconCheck, IconCopy, IconStar, IconTemplates } from "../../icons";
 import { countOf, fitFor, money, rateText, reduced } from "./common";
-import { CLIENT, COMPLEXITY, TERM, USAGE } from "./describe";
+import { CLIENT, COMPLEXITY, EXCLUSIVITY, TERM, USAGE } from "./describe";
 import { copyText, quoteText } from "./quoteText";
 
 const TIERS = [
@@ -24,7 +24,7 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
   const licensing = hasLicensing(category, role.name), term = form.usageTerm === null ? null : form.usageTerm || "1 year"; // null: clicked off on the Rights step
   const noun = unitNoun(model), percent = modelKind(model) === "percent" && !!form.deal;
   // how the work may be used, for the summary: only what was picked (a choice clicked off on its step is left out, not shown as a default)
-  const use = [form.usage, licensing && term, licensing && form.exclusive && "exclusive"].filter(Boolean).join(" · ");
+  const use = usageWords({ usage: form.usage, usageTerm: licensing && term, exclusive: licensing && form.exclusive }).join(" · ");
   const tier = TIERS.find((t) => t.key === selectedTier);
 
   // Copy quote: the button says Copied for a moment; where the browser will not copy, the text appears, selected, to copy by hand
@@ -152,10 +152,10 @@ function Breakdown({ ctx, fig, minimum, licensing, term, noun, percent }) {
   const times = (name, mult, why) => { if (mult === 1) return; t *= mult; rows.push({ name, mult, why: first(why), total: t }); };
   times(`Size · ${form.size}`, sm, "A different size scales the rate (print cost follows the paper).");
   times(`Complexity · ${form.complexity}`, fig.cM, COMPLEXITY[form.complexity]);
-  times(`Usage · ${form.usage}`, usageRightsMods[form.usage] || 1, USAGE[form.usage]);
+  times(`Usage · ${usageLabel(form.usage)}`, usageRightsMods[form.usage] || 1, USAGE[form.usage]);
   if (licensing) {
     times(`Licence term · ${term}`, usageTermMods[term] || 1, TERM[term]);
-    if (form.exclusive) times("Exclusive", EXCLUSIVITY_MOD, "No competitor of the client may use it");
+    if (form.exclusive) times("Competitors kept out", EXCLUSIVITY_MOD, EXCLUSIVITY["Kept out"]);
   }
   // the client counts once: a saved client's own rate when it has one, in place of the client type's (src/utils/pricing.js clientAdjustment)
   if (fig.ownClientRate) times(`Client · ${savedClient?.name || "saved client"}'s own rate`, fig.clM, `Set on this client in Clients, in place of the ${form.clientType ? `${form.clientType} ×${fig.typeMult}` : "client type"} rate`);
