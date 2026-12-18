@@ -106,14 +106,18 @@
 /* a place your plan does not open yet (Insights): the plan that does, in that plan's colour */
 .lq-dock-sheet-tag { margin-left: auto; padding: 3px 9px; border-radius: 999px; font: 700 11px/1.2 var(--font-body); letter-spacing: 0.03em; color: var(--on-fill); background: var(--lilac); }
 
-/* auto-hide: the dock slides off the bottom; a small handle stays so it can always be found (touch, keyboard) */
+/* auto-hide: the dock slides off the bottom and a small handle stays for the pointer and touch. Out of sight it is still in the page: in the Tab order and the
+   accessibility tree (it used to turn invisible, which took it out of both). Keyboard focus anywhere in it brings it straight back, here and in AppChrome.jsx,
+   which holds it while the focus stays. Keyboard focus only: a click leaves the button focused in Chrome, and that must not hold the dock open. */
 .lq-dock-wrap .lq-dock { transition: transform .45s var(--ease-out), opacity .3s; }
-.lq-dock-wrap[data-hidden="true"] .lq-dock { transform: translateY(calc(100% + 30px)); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .45s var(--ease-out), opacity .3s, visibility 0s .45s; }
+.lq-dock-wrap[data-hidden="true"] .lq-dock { transform: translateY(calc(100% + 30px)); opacity: 0; pointer-events: none; }
+.lq-dock-wrap[data-hidden="true"]:has(:focus-visible) .lq-dock { transform: none; opacity: 1; pointer-events: auto; }
 .lq-dock-handle { position: fixed; left: 50%; bottom: env(safe-area-inset-bottom, 0px); z-index: 50; transform: translateX(-50%); width: 84px; height: 28px; padding: 0 0 7px; display: grid; place-items: end center;
   border: 0; background: none; cursor: pointer; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; -webkit-tap-highlight-color: transparent; }
 .lq-dock-handle i { width: 46px; height: 5px; border-radius: 3px; background: var(--ink-2); opacity: .75; transition: width .2s var(--ease-out), opacity .2s; }
 .lq-dock-handle:hover i { width: 60px; opacity: 1; }
 .lq-dock-wrap[data-hidden="true"] .lq-dock-handle { visibility: visible; opacity: 1; transition: opacity .3s .25s; }
+.lq-dock-wrap[data-hidden="true"]:has(:focus-visible) .lq-dock-handle { visibility: hidden; opacity: 0; transition: none; } /* the dock is back: no handle under it */
 .lq-dock-handle:focus-visible { outline: 3px solid var(--blue-deep); outline-offset: -3px; border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { .lq-dock-wrap .lq-dock, .lq-dock-wrap[data-hidden="true"] .lq-dock, .lq-dock-handle { transition-duration: .01s !important; transition-delay: 0s !important; } }
 

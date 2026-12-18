@@ -18,6 +18,17 @@
 /* Keyboard focus never lands under the fixed chrome (WCAG 2.4.11). The page is main.app-wrapper (it scrolls; the document does not), so a control you tab to scrolls
    clear of the top bar's pills (12 + 44 + 12 px, plus a little air) and the dock's room (84 px, as --qw-dock). The Quote page adds its step bar (src/world/world.css). */
 .app-wrapper { scroll-padding: calc(76px + env(safe-area-inset-top, 0px)) 0 calc(84px + env(safe-area-inset-bottom, 0px)); }
+.app-wrapper:focus { outline: none; } /* the page itself, where "Skip to content" finds no title to go to: a container, not a control */
+
+/* "Skip to content" (AppChrome.jsx): the first stop for Tab on every app page. Above the window's top edge until it has focus, then a butter pill over the
+   top bar's brand, like Sign up; its ring is the theme's ink, as Sign up's is. */
+.app-skip { position: fixed; z-index: 70; top: calc(12px + env(safe-area-inset-top, 0px)); left: clamp(14px, 3vw, 28px);
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; white-space: nowrap; text-decoration: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 60%), var(--butter); color: var(--on-fill); box-shadow: var(--sh-2); font: 800 15px var(--font-body);
+  transform: translateY(calc(-100% - 30px)); transition: transform .2s var(--ease-out); }
+.app-skip:focus { transform: none; }
+.app-skip:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .app-skip { transition: none; } }
 .app-brand { background: var(--chrome); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px 8px 12px; cursor: pointer; color: var(--ink); box-shadow: var(--sh-1); }
 .app-topbar-right { display: flex; align-items: center; gap: 8px; }
 

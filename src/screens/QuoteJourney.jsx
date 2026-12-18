@@ -101,6 +101,11 @@ export default function QuoteJourney({ ctx }) {
   const patch = (obj) => { setForm((f) => ({ ...f, ...obj })); setPrice(null); };
 
   const st = STATIONS[at];
+  // the step bar's way forward, as its button names it (Next, Get my price, Save), for the "Skip to" link after the title; none on the price step until there is
+  // a price to save
+  const forward = at < LAST ? (at === LAST - 1 ? <><span className="qw-opt">Get my price</span><span className="qw-opt-phone">Price</span></> : "Next")
+    : price && baseRate > 0 ? (saved && !guest ? "Open Jobs" : "Save") : null;
+  const skipForward = (e) => { e.preventDefault(); document.getElementById("qw-forward")?.focus(); }; // by script: a #fragment would be a history entry
   return (
     <>
       <section className="qw" aria-label="Quote">
@@ -130,6 +135,10 @@ export default function QuoteJourney({ ctx }) {
               <button type="button" className="qw-link" onClick={startFresh}>Start fresh</button>
             </p>
           )}
+          {/* then, out of sight until Tab reaches it, the way past every choice on the step (the craft step has over 40) to the step bar's way forward;
+              "Skip to content" lands on the title just above, so from the top of the page Next is Tab, Enter, Tab, Enter away. One span for the words: the
+              link is a flex box, and as flex items of their own "Skip to" and a phone or desktop label lost the space between them */}
+          {forward && <a className="qw-skip" href="#qw-forward" onClick={skipForward}><span>Skip to {forward}</span></a>}
 
           <div className="qw-body">
             {st.id === "craft" && <CraftStation ctx={ctx} />}
@@ -165,11 +174,11 @@ export default function QuoteJourney({ ctx }) {
               </li>
             ))}
           </ol>
-          {at < LAST && <Go icon={<IconArrowRight size={19} />} onClick={() => go(at + 1)}>{at === LAST - 1 ? <><span className="qw-opt">Get my price</span><span className="qw-opt-phone">Price</span></> : "Next"}</Go>}
+          {at < LAST && <Go id="qw-forward" icon={<IconArrowRight size={19} />} onClick={() => go(at + 1)}>{forward}</Go>}
           {/* the last step's way forward is Save, in the same place Next was, so it never sits below the fold (a guest's opens the free-account dialog) */}
           {at === LAST && price && baseRate > 0 && (
             // once saved, the same press opens Jobs: pressing "Saved" again used to file the quote a second time, with the next invoice number
-            <Go tone={saved ? "mint" : "pink"} icon={saved ? <IconCheck size={19} /> : null} onClick={saved && !guest ? () => setTab("history") : handleSave}
+            <Go id="qw-forward" tone={saved ? "mint" : "pink"} icon={saved ? <IconCheck size={19} /> : null} onClick={saved && !guest ? () => setTab("history") : handleSave}
               aria-label={saved && !guest ? "Saved to Jobs. Open Jobs" : undefined}>
               {guest ? <><span className="qw-opt">Save this quote</span><span className="qw-opt-phone">Save</span></>
                 : saved ? <><span className="qw-opt">Saved · Open Jobs</span><span className="qw-opt-phone">Saved</span></>

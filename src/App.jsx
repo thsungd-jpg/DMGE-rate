@@ -10,7 +10,7 @@ import { supabase } from "./utils/supabaseClient";
 import Auth from "./components/Auth";
 import { Mark } from "./components/Brand";
 import { devMock } from "./dev/mock";
-import { AppTopBar, AppDock } from "./app/AppChrome";
+import { AppTopBar, AppDock, SkipToContent } from "./app/AppChrome";
 import Notice from "./app/Notice";
 import GuestAccount from "./app/GuestAccount";
 import { readDraft, writeDraft, forgetDrafts, worthSaying, entry, noteEntry, addEntry, keepEntryState, readInvoiceDraft, writeInvoiceDraft, dropInvoiceDraft } from "./app/session";
@@ -1651,6 +1651,9 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
 
 return (
     <>
+      {/* the first stop for Tab on every app page: past the top bar to the page's title */}
+      <SkipToContent to="app-main" />
+
       <style>{`
         /* App-mode globals (only while the signed-in app is mounted; the landing page scrolls normally). */
         *{box-sizing:border-box;margin:0;padding:0;}
@@ -1688,8 +1691,8 @@ return (
       />
       <Notice notice={notice} onClose={closeNotice} />
 
-      {/* the page itself: the one main landmark, between the top bar (header) and the dock (nav) */}
-      <main className="app-wrapper" ref={scrollerRef} style={{
+      {/* the page itself: the one main landmark, between the top bar (header) and the dock (nav); "Skip to content" goes to its title, or to it */}
+      <main id="app-main" tabIndex={-1} className="app-wrapper" ref={scrollerRef} style={{
         height: "100vh",
         overflowY: "auto",
         overflowX: "hidden",
