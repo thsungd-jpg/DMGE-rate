@@ -138,6 +138,7 @@ const first = (t) => String(t || "").split(". ")[0].replace(/\.$/, "") + ".";
  *  fig is the price's own figures (PriceStation only shows this when they match the price, so it never explains a different number from the one shown). */
 function Breakdown({ ctx, fig, minimum, licensing, term, noun, percent }) {
   const { baseRate, form, model, price } = ctx;
+  const savedClient = (ctx.clients || []).find((c) => c.id === ctx.selectedClientId);
   const [open, setOpen] = useState(true);
 
   const rows = [];
@@ -156,13 +157,14 @@ function Breakdown({ ctx, fig, minimum, licensing, term, noun, percent }) {
     times(`Licence term · ${term}`, usageTermMods[term] || 1, TERM[term]);
     if (form.exclusive) times("Exclusive", EXCLUSIVITY_MOD, "No competitor of the client may use it");
   }
-  times(`Client · ${form.clientType}`, fig.clM, CLIENT[form.clientType]);
+  // the client counts once: a saved client's own rate when it has one, in place of the client type's (src/utils/pricing.js clientAdjustment)
+  if (fig.ownClientRate) times(`Client · ${savedClient?.name || "saved client"}'s own rate`, fig.clM, `Set on this client in Clients, in place of the ${form.clientType ? `${form.clientType} ×${fig.typeMult}` : "client type"} rate`);
+  else times(`Client · ${form.clientType}`, fig.clM, CLIENT[form.clientType]);
   times("Rush delivery", fig.rushM, "A faster turnaround costs 30% more");
   times(Number(form.revisions) === 0 ? "No revisions" : `Revisions · ${form.revisions} included`, fig.revM, fig.revM < 1 ? "None included, so a small discount" : "Three or more rounds of revisions take extra time");
-  if (fig.materialsTotal > 0) { t += fig.materialsTotal; rows.push({ name: "Supplies", add: fig.materialsTotal, why: "What the materials cost, passed on.", total: t }); }
+  times(`Buffer · ${fig.bufferPct}%`, 1 + fig.bufferPct / 100, "Contingency on the work, for scope creep and slow payers");
+  if (fig.materialsTotal > 0) { t += fig.materialsTotal; rows.push({ name: "Supplies", add: fig.materialsTotal, why: "What the materials cost, passed on at cost.", total: t }); }
   if (fig.travelTotal > 0) { t += fig.travelTotal; rows.push({ name: "Travel", add: fig.travelTotal, why: "Your travel costs, added as they are.", total: t }); }
-  times("Client's rate multiplier", fig.clientMultiplier, "Set on this client in Clients");
-  times(`Buffer · ${fig.bufferPct}%`, 1 + fig.bufferPct / 100, "Contingency for scope creep and slow payers");
   if (fig.platformFeeAmount > 0) { t += fig.platformFeeAmount; rows.push({ name: `Platform fee · ${fig.platformPct}%`, add: fig.platformFeeAmount, why: "The payment processor's cut, so it does not come out of your fee.", total: t }); }
   if (minimum) rows.push({ name: "Minimum fair price", why: `The fair price never goes under $${MIN_FAIR}, so a smaller job is rounded up to it.`, total: MIN_FAIR });
   // the price tiles show whole dollars, so the ledger ends on the same figure; when the exact amount has cents it says so (otherwise $801 above would meet $800.80 below)

@@ -1,7 +1,7 @@
 import React from "react";
 import { Card, IconBtn, Pill } from "../../components/kit";
 import { IconDelete } from "../../icons";
-import { initials, money, multiplierLabel, multiplierTone, toneFor } from "./format";
+import { clientRateOf, initials, money, multiplierLabel, multiplierTone, toneFor } from "./format";
 
 /** One client in the list. The card body opens the detail view; delete is a separate button beside it. */
 export default function ClientCard({ client: c, count, total, index = 0, onOpen, onDelete }) {
@@ -14,7 +14,7 @@ export default function ClientCard({ client: c, count, total, index = 0, onOpen,
             <span className="cli-card-name">{c.name}</span>
             <span className="cli-card-sub">{c.email || "No email yet"}</span>
           </span>
-          <Pill tone={multiplierTone(c.rateMultiplier)}>{multiplierLabel(c.rateMultiplier)}</Pill>
+          <Pill tone={multiplierTone(clientRateOf(c).mult)}>{multiplierLabel(clientRateOf(c).mult)}</Pill>
         </span>
         <span className="cli-card-stats">
           <span><b>{count}</b><i>{count === 1 ? "quote" : "quotes"}</i></span>

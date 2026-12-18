@@ -1,3 +1,4 @@
+import { clientAdjustment } from "../../utils/pricing";
 // Small formatting helpers for the Clients screen.
 
 export function money(n) {
@@ -30,6 +31,9 @@ export function initials(name) {
 }
 
 /** "×1.5" (the rate multiplier, as shown in the calculator). */
+/** What a saved client is priced at, counted once: their own rate when they have one, otherwise their client type's (src/utils/pricing.js). */
+export const clientRateOf = (c) => clientAdjustment(c?.preferredClientType, c?.rateMultiplier);
+
 export function multiplierLabel(m) {
   const n = Number(m);
   return "×" + (Number.isFinite(n) && n > 0 ? +n.toFixed(2) : 1);
@@ -39,13 +43,6 @@ export function multiplierTone(m) {
   const n = Number(m);
   if (!Number.isFinite(n) || n === 1) return "ink";
   return n > 1 ? "pink" : "blue";
-}
-
-export function multiplierHint(m) {
-  const n = Number(m);
-  if (!Number.isFinite(n) || n === 1) return "Your usual price";
-  const pct = Math.round(Math.abs(n - 1) * 100);
-  return n > 1 ? `${pct}% above your usual price` : `${pct}% below your usual price`;
 }
 
 const STATUS = {

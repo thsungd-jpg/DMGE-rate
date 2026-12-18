@@ -2,13 +2,14 @@ import React, { useMemo, useState } from "react";
 import { Card, EmptyState, Pill, Row, Screen, SectionTitle, Stat } from "../../components/kit";
 import { PBtn } from "../../components/ui";
 import { IconArrowLeft, IconCalc, IconDelete, IconEdit, IconJobs } from "../../icons";
-import { fmtDate, money, multiplierHint, multiplierLabel, multiplierTone, statusPill } from "./format";
+import { clientRateOf, fmtDate, money, multiplierLabel, multiplierTone, statusPill } from "./format";
 
 const RECENT = 5;
 
 /** Detail view for one client: stats, quote history, contact, quote defaults and notes. */
 export default function ClientDetail({ client, jobs, onBack, onEdit, onUse, onDelete }) {
   const [showAll, setShowAll] = useState(false);
+  const rate = clientRateOf(client); // what quotes for this client use: their own rate, or their client type's
 
   const sorted = useMemo(
     () => [...jobs].sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0)),
@@ -35,7 +36,7 @@ export default function ClientDetail({ client, jobs, onBack, onEdit, onUse, onDe
       <Card tone="glass" pad="lg" className="cli-stats">
         <Stat label="Total billed" value={money(total)} tone="mint" hint={sorted.length ? "Across all quotes" : "Nothing quoted yet"} />
         <Stat label="Quotes" value={sorted.length} hint={sorted.length === 1 ? "1 quote saved" : `${sorted.length} quotes saved`} />
-        <Stat label="Rate multiplier" value={multiplierLabel(client.rateMultiplier)} tone="pink" hint={multiplierHint(client.rateMultiplier)} />
+        <Stat label="Rate multiplier" value={multiplierLabel(rate.mult)} tone="pink" hint={rate.own ? "Their own rate, in place of the client type's" : `From the client type, ${client.preferredClientType || "Individual"}`} />
       </Card>
 
       <div className="cli-cta">
@@ -105,7 +106,7 @@ export default function ClientDetail({ client, jobs, onBack, onEdit, onUse, onDe
               <li><Pill tone="blue">{client.preferredComplexity || "Standard"}</Pill></li>
               <li><Pill tone="lilac">{client.preferredUsageRights || "Personal"}</Pill></li>
               <li><Pill tone="mint">{client.preferredClientType || "Individual"}</Pill></li>
-              <li><Pill tone={multiplierTone(client.rateMultiplier)}>{multiplierLabel(client.rateMultiplier)} rate</Pill></li>
+              <li><Pill tone={multiplierTone(rate.mult)}>{multiplierLabel(rate.mult)} rate</Pill></li>
             </ul>
           </Card>
 

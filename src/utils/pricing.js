@@ -19,59 +19,50 @@ export function usageFactor({ usage, usageTerm, exclusive }) {
 
 export const clientMods = { Individual: 1.0, Startup: 1.2, Agency: 1.5, Corporate: 2.2 };
 
-export function calcPrice({
-  baseRate,
-  units,
-  complexity,
-  usage,
-  usageTerm,
-  exclusive,
-  rush,
-  revisions,
-  materialsCost,
-  platformFee,
-  buffer,
-  clientType,
-  travelExpense,
-  clientMultiplier = 1.0,
-}) {
-  const base = baseRate * units;
-  const cM = complexityMods[complexity] || 1;
-  const uM = usageFactor({ usage, usageTerm, exclusive });
-  const clM = clientMods[clientType] || 1;
-  const rushM = rush ? 1.3 : 1;
-  const revM = revisions === 0 ? 0.95 : revisions <= 2 ? 1 : 1.15;
-  const subtotal = base * cM * uM * rushM * revM * clM;
-  const withMats = subtotal + (Number(materialsCost) || 0);
-  const travel = Number(travelExpense) || 0;
-  // Share of the price that is the usage licence (the rest is the creative fee). Client multiplier and fees scale both.
-  const preClient = withMats + travel;
-  const licenseFrac = preClient > 0 && uM > 1 ? (subtotal - subtotal / uM) / preClient : 0;
-  const bufferM = 1 + (Number(buffer) || 0) / 100; // contingency for scope creep and slow payers
-  const final = (withMats + travel) * clientMultiplier * bufferM;
-  const withFee = final * (1 + (Number(platformFee) || 0) / 100);
-  const fair = Math.max(withFee, 50);
-  return { low: fair * 0.8, fair, premium: fair * 1.3, travel, licenseFrac, usageFactor: uM };
+/**
+ * The client adjustment a quote uses, counted once. A saved client's own rate multiplier, when it has one (anything but 1), is that client's rate and takes the
+ * place of the client type's; a client left at 1, or a quote with no saved client, is priced by the client type. (Before 2026-12-12 both applied, so a
+ * Corporate client saved at x2.2 was charged x2.2 twice.)
+ */
+export function clientAdjustment(clientType, clientMultiplier = 1) {
+  const own = Number(clientMultiplier);
+  const typeMult = clientMods[clientType] || 1;
+  return Number.isFinite(own) && own > 0 && own !== 1 ? { mult: own, own: true, typeMult } : { mult: typeMult, own: false, typeMult };
 }
 
 /**
- * Line-item breakdown matching calcPrice (for PDF). Uses stored job fields + client multiplier.
+ * The quote. The work (rate x quantity, then complexity, usage, client, rush, revisions) is padded by the buffer; supplies and travel are passed on at
+ * cost, as the ledger says; the platform fee is on everything the client pays, since the platform takes its cut of the whole invoice. The fair price never
+ * goes under $50. Budget is 80% of fair, premium 130%.
+ */
+export function calcPrice(job) {
+  const f = buildInvoiceFigures({ ...job, baseRate: job.baseRate, units: job.units }, job.clientMultiplier ?? 1);
+  const fair = f.totalDue;
+  const pre = f.work + f.materialsTotal + f.travelTotal;
+  // share of the price that is the usage licence (the rest is the creative fee); the platform fee scales both alike
+  const licenseFrac = pre > 0 && f.uM > 1 ? (f.work - f.work / f.uM) / pre : 0;
+  return { low: fair * 0.8, fair, premium: fair * 1.3, travel: f.travelTotal, licenseFrac, usageFactor: f.uM };
+}
+
+/**
+ * The same figures step by step, for the price step's ledger and the PDF: every multiplier, the work after the buffer, what is passed on at cost, the fee.
  */
 export function buildInvoiceFigures(job, clientMultiplier = 1.0) {
-  const baseRate = job.baseRate || 25;
-  const units = job.units || 1;
+  const baseRate = job.baseRate ?? 25;
+  const units = job.units ?? 1;
   const base = baseRate * units;
   const cM = complexityMods[job.complexity] || 1;
   const uM = usageFactor(job);
-  const clM = clientMods[job.clientType] || 1;
+  const client = clientAdjustment(job.clientType, clientMultiplier);
+  const clM = client.mult;
   const rushM = job.rush ? 1.3 : 1;
   const revM = job.revisions === 0 ? 0.95 : job.revisions <= 2 ? 1 : 1.15;
-  const subtotal = base * cM * uM * rushM * revM * clM;
-  const materialsTotal = Number(job.materialsCost) || 0;
-  const travelTotal = Number(job.travelExpense) || 0;
-  const preClient = subtotal + materialsTotal + travelTotal;
+  const subtotal = base * cM * uM * clM * rushM * revM; // the work, adjusted once for the client
   const bufferPct = Number(job.buffer) || 0;
-  const afterClient = preClient * clientMultiplier * (1 + bufferPct / 100);
+  const work = subtotal * (1 + bufferPct / 100); // the buffer pads the work: scope creep and slow payers are about the work, not the receipts
+  const materialsTotal = Number(job.materialsCost) || 0; // passed on at cost
+  const travelTotal = Number(job.travelExpense) || 0; // passed on at cost
+  const afterClient = work + materialsTotal + travelTotal; // everything before the platform fee
   const platformPct = Number(job.platformFee) || 0;
   const platformFeeAmount = afterClient * (platformPct / 100);
   const totalDue = Math.max(afterClient + platformFeeAmount, 50);
@@ -83,13 +74,16 @@ export function buildInvoiceFigures(job, clientMultiplier = 1.0) {
     cM,
     uM,
     clM,
+    ownClientRate: client.own, // true: the saved client's own rate replaced the client type's
+    typeMult: client.typeMult,
     rushM,
     revM,
     subtotal,
+    work,
     materialsTotal,
     travelTotal,
     clientMultiplier,
-    preClient,
+    preClient: subtotal + materialsTotal + travelTotal,
     afterClient,
     bufferPct,
     platformPct,

@@ -75,7 +75,7 @@ export default function ClientForm({ initial, onSave, onCancel }) {
           <Field label="Phone" htmlFor="cli-phone">
             <PInput id="cli-phone" type="tel" value={form.phone} onChange={set("phone")} placeholder="+1 555 555 5555" autoComplete="off" />
           </Field>
-          <Field label="Rate multiplier" htmlFor="cli-mult" hint="1.2 means this client pays 20% more than your usual price." error={err("rateMultiplier")}>
+          <Field label="Rate multiplier" htmlFor="cli-mult" hint="Leave at 1 to price them by their client type, below. Any other number is their own rate, used in place of the type's: 1.2 means 20% more than your usual price." error={err("rateMultiplier")}>
             <PInput id="cli-mult" type="number" value={form.rateMultiplier} onChange={set("rateMultiplier")} onBlur={touch("rateMultiplier")} min={0.1} step="0.1" inputMode="decimal" placeholder="1.0" aria-invalid={!!err("rateMultiplier")} />
           </Field>
         </div>
