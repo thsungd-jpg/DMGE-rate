@@ -19,11 +19,15 @@ export const listPrice = (tierKey, cycle) => {
   return cycle === "year" ? p.annual : p.monthly;
 };
 
-/** The promo price the checkout applies: first month $1, or 75% off year one (rounded like the old page). */
+/** The promo price the checkout applies, to the cent: first month $1, or 75% off year one. Stripe's annual coupon takes the 75% off exactly, so Pro's $90
+ *  year is $22.50 and Agency's $290 is $72.50 (the page used to round these to $23 and $73, 50 cents more than the charge). */
 export const promoPrice = (tierKey, cycle) => {
-  if (cycle === "year") return Math.round(TIERS[tierKey].prices.annual * (100 - PROMO.annualPercentOff) / 100);
+  if (cycle === "year") return Math.round(TIERS[tierKey].prices.annual * (100 - PROMO.annualPercentOff)) / 100;
   return PROMO.firstMonthPrice;
 };
+
+/** A plan price as the cards show it: whole dollars without cents ($1, $90), anything else with them ($22.50). */
+export const priceText = (n) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
 
 /** Rows of the comparison table. `value` returns a string for numbers or a boolean for yes/no features. */
 export const FEATURE_ROWS = [

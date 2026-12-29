@@ -3,7 +3,7 @@ import { Card, Pill } from "../../components/kit";
 import { PBtn } from "../../components/ui";
 import { TIERS, PROMO } from "../../utils/subscription";
 import { IconTierFree, IconTierPro, IconTierAgency, IconCheck } from "../../icons";
-import { PLAN_NAMES, listPrice, promoPrice, planBullets } from "./planData";
+import { PLAN_NAMES, listPrice, promoPrice, priceText, planBullets } from "./planData";
 import "./plans.css";
 
 const TONE = { free: "blue", pro: "butter", agency: "lilac" };
@@ -57,7 +57,7 @@ export default function PlanCard({ tierKey, cycle, currentTier, onSelectPlan, in
               <s>${listPrice(tierKey, cycle)}/{per}</s>
             </p>
             <p className="plan-now">
-              <span className="plan-amount">${promoPrice(tierKey, cycle)}</span>
+              <span className="plan-amount">{priceText(promoPrice(tierKey, cycle))}</span>
             </p>
             <p className="plan-then">
               {cycle === "year"
