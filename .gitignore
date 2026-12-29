@@ -8,3 +8,6 @@ dist/
 
 # Local Netlify folder
 .netlify
+
+# Unapproved Privacy and Terms drafts stay on this Mac until the owner approves them
+docs/legal/
