@@ -15,12 +15,13 @@ import { countOf, money } from "./common";
  *   Total: $403
  * (two hours at $60, Complex, Fair; the Price step's own "Price split" shows the same two figures)
  */
-export function quoteText({ role, model, form, price, tier, licensing, term, materialsCost }) {
+// rights: the usage answers this craft asks, as the Price step shows them (src/utils/pricing.js rightsFor); a craft with no usage question has no Usage line
+export function quoteText({ role, model, form, price, tier, rights, materialsCost }) {
   const noun = unitNoun(model);
   const percent = modelKind(model) === "percent" && !!form.deal;
   const lines = [`${role.name} · ${model.type}${form.size && sizesOf(model) ? ` · ${form.size}` : ""}`];
   lines.push(percent ? `${Number(form.deal.pct ?? model.base)}% of ${money(form.deal.amount)}` : countOf(form.units, noun));
-  const use = usageWords({ usage: form.usage, usageTerm: licensing && term, exclusive: licensing && form.exclusive }).join(", ");
+  const use = usageWords(rights || {}).join(", ");
   if (use) lines.push(`Usage: ${use}`);
   const rev = form.revisions === "" || form.revisions == null ? NaN : Number(form.revisions);
   if (Number.isFinite(rev)) lines.push(rev === 0 ? "No revisions included" : `${rev} ${rev === 1 ? "revision" : "revisions"} included`);

@@ -18,7 +18,7 @@ import { playCalculate, playSave, playEmail, playGlow, isMuted, toggleMuted } fr
 import { TIERS, loadSubscription, canAddTemplate, canExportCSV, canViewAnalytics, canExportPDF, canWhiteLabel, getJobsWithinWindow, canCloudSync } from "./utils/subscription";
 import { createInvoicePayLink, PAY_LINK_ENABLED } from "./utils/payments";
 import { redirectToCheckout, redirectToBillingPortal, invokeEdgeFunction, getValidSession } from "./utils/stripe";
-import { calcPrice, hasLicensing } from "./utils/pricing";
+import { asksUsage, calcPrice, rightsFor } from "./utils/pricing";
 import { CATEGORY_THEMES, getMashupTheme, CARTRIDGE } from "./utils/themeUtils";
 import { brandTokens, applyBrand } from "./utils/brandTheme";
 import { useTheme } from "./styles/theme";
@@ -471,7 +471,8 @@ export default function App() {
   function advanceGlow(from) {
     setGlowStep(prev => {
       if (prev !== from) return prev;
-      const NEXT = { role: 'clientType', clientType: 'usage', usage: 'calculate', calculate: null };
+      // a craft with no usage question (src/data/rightsByCraft.js) has no usage card in the classic calculator, so its guide goes from client to Calculate
+      const NEXT = { role: 'clientType', clientType: asksUsage(category, role.name) ? 'usage' : 'calculate', usage: 'calculate', calculate: null };
       const next = NEXT[from] ?? null;
       if (next) { try { playGlow(); } catch {} }
       return next;
@@ -1024,8 +1025,8 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
 
   function handleCalc() {
     const cMult = clients.find(c => c.id === selectedClientId)?.rateMultiplier || 1.0;
-    const lic = hasLicensing(category, role.name);
-    setPrice(calcPrice({ ...form, usageTerm: lic ? form.usageTerm : undefined, exclusive: lic && !!form.exclusive, baseRate, materialsCost, clientMultiplier: cMult }));
+    // only the usage answers this craft's Rights step asks: none for a cake or a day of crew work, the scope for design, all three for a licence
+    setPrice(calcPrice({ ...form, ...rightsFor(category, role.name, form), baseRate, materialsCost, clientMultiplier: cMult }));
     setSelectedTier("fair");
     setSaved(false);
     setGlowStep(null);
@@ -1084,8 +1085,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...`}
     ].filter(m => m.qty > 0),
     travelExpense: form.travelExpense,
     invoiceTotal: undefined, // a re-quote invalidates any earlier invoice total
-    usageTerm: hasLicensing(category, role.name) ? form.usageTerm : undefined,
-    exclusive: hasLicensing(category, role.name) && !!form.exclusive,
+    ...rightsFor(category, role.name, form), // the usage answers the price used, and no others (a craft with no usage question saves none)
     price: price[selectedTier === "low" ? "low" : selectedTier === "premium" ? "premium" : "fair"],
     status: form.status || "pending",
     clientId: selectedClientId || null,

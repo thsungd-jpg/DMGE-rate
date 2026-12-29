@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { MatChip, OptionGrid, PBtn, PCollapsible, PInput, PSelect, PStepper } from "../components/ui";
 import { Screen, Card, Pill, Field, Segmented, IconBtn } from "../components/kit";
-import { clientAdjustment, clientMods, complexityMods, hasLicensing, usageRightsMods, usageTermMods, EXCLUSIVITY_MOD } from "../utils/pricing";
+import { asksUsage, clientAdjustment, clientMods, complexityMods, hasLicensing, rightsFor, usageRightsMods, usageTermMods, EXCLUSIVITY_MOD } from "../utils/pricing";
 import { IconStar, IconCheck, IconVolume, IconVolumeOff, IconBook, IconPlus, IconCopy } from "../icons";
 import "./calc.css";
 import { usageLabel, usageWords } from "../utils/pricing";
@@ -57,7 +57,11 @@ export default function CalcScreen({ ctx }) {
 
   const takeTax = Math.min(60, Math.max(0, Number(profile?.rateFinder?.taxRate ?? 25)));
   const licensing = hasLicensing(category, role.name);
+  // a craft whose price doesn't depend on how the work is used (src/data/rightsByCraft.js) has no Usage rights card; a guide waiting on it moves to Calculate
+  const asks = asksUsage(category, role.name);
+  const glow = !asks && glowStep === "usage" ? "calculate" : glowStep;
   const term = form.usageTerm || "1 year";
+  const use = usageWords(rightsFor(category, role.name, { ...form, usageTerm: term })).join(" · ");
   const allMats = [...mats, ...customMaterials];
   const unitLabel = model.unit.replace("per hour", "per hr");
   const guideLabel = { role: "Start here", clientType: "Next", usage: "Next" };
@@ -97,7 +101,7 @@ export default function CalcScreen({ ctx }) {
             </Field>
           </Card>
 
-          <Guided step="role" glowStep={glowStep} advance={advanceGlow} label={guideLabel.role}>
+          <Guided step="role" glowStep={glow} advance={advanceGlow} label={guideLabel.role}>
             <Card pad="lg">
               <Step n="01" title="The work" hint="Choose your field, role and how you charge." />
               <div className="calc-grid2">
@@ -143,14 +147,14 @@ export default function CalcScreen({ ctx }) {
             </Card>
           </Guided>
 
-          <Guided step="clientType" glowStep={glowStep} advance={advanceGlow} label={guideLabel.clientType}>
+          <Guided step="clientType" glowStep={glow} advance={advanceGlow} label={guideLabel.clientType}>
             <Card pad="lg">
               <Step n="02" title="Who it's for" hint="Corporate clients typically pay 2 to 2.5x more." />
               <OptionGrid options={clientMods} value={form.clientType} onChange={(v) => { set("clientType")(v); advanceGlow("clientType"); }} activeColor="var(--blue)" activeShadow="var(--blue-deep)" />
             </Card>
           </Guided>
 
-          <Guided step="usage" glowStep={glowStep} advance={advanceGlow} label={guideLabel.usage}>
+          {asks && <Guided step="usage" glowStep={glow} advance={advanceGlow} label={guideLabel.usage}>
             <Card pad="lg">
               <Step n="03" title="Usage rights" hint="Personal is one-time use; commercial grants broader rights." />
               <OptionGrid options={usageRightsMods} labelOf={usageLabel} value={form.usage} onChange={(v) => { set("usage")(v); advanceGlow("usage"); }} activeColor="var(--mint)" activeShadow="var(--mint-deep)" />
@@ -175,10 +179,10 @@ export default function CalcScreen({ ctx }) {
                 </div>
               )}
             </Card>
-          </Guided>
+          </Guided>}
 
           <Card pad="lg">
-            <Step n="04" title="Extras" hint="Optional details that move the price." />
+            <Step n={asks ? "04" : "03"} title="Extras" hint="Optional details that move the price." />
             <div className="calc-extras">
               <PCollapsible key={`revisions-${resetKey}`} title="Revisions" collapsedInfo={`${form.revisions} revisions`} tooltip="0 revisions = discount; 3+ revisions = premium">
                 <Field label="Included revisions"><PInput type="number" value={form.revisions} onChange={set("revisions")} placeholder="0" min={0} step={1} /></Field>
@@ -261,7 +265,7 @@ export default function CalcScreen({ ctx }) {
               <Pill tone="butter">{form.units} {unitLabel}</Pill>
               <Pill tone="butter">{form.complexity}</Pill>
               <Pill tone="blue">{form.clientType}</Pill>
-              <Pill tone="mint">{usageWords({ usage: form.usage, usageTerm: licensing && term, exclusive: licensing && form.exclusive }).join(" · ")}</Pill>
+              {use && <Pill tone="mint">{use}</Pill>}
               {form.rush && <Pill tone="pink">Rush</Pill>}
               {form.buffer > 0 && <Pill tone="butter">Buffer +{form.buffer}%</Pill>}
               {materialsCost > 0 && <Pill tone="lilac">Supplies {money(materialsCost)}</Pill>}
@@ -273,7 +277,7 @@ export default function CalcScreen({ ctx }) {
               </PBtn>
               <PBtn color="var(--paper)" className="lq-btn--neutral" onClick={handleReset}>Reset</PBtn>
             </div>
-            {glowStep === "calculate" && <p className="calc-hint">Ready: press Calculate.</p>}
+            {glow === "calculate" && <p className="calc-hint">Ready: press Calculate.</p>}
 
             {price ? (
               <div className="calc-result">

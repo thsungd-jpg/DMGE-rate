@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Go } from "../../world/controls";
-import { buildInvoiceFigures, EXCLUSIVITY_MOD, hasLicensing, usageLabel, usageRightsMods, usageTermMods, usageWords } from "../../utils/pricing";
+import { buildInvoiceFigures, EXCLUSIVITY_MOD, hasLicensing, rightsFor, usageLabel, usageRightsMods, usageTermMods, usageWords } from "../../utils/pricing";
 import { modelKind, sizesOf, unitNoun } from "../../utils/rateModels";
 import { IconCheck, IconCopy, IconStar, IconTemplates } from "../../icons";
 import { countOf, fitFor, money, rateText, reduced } from "./common";
@@ -23,8 +23,10 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
   const takeTax = Math.min(60, Math.max(0, Number(profile?.rateFinder?.taxRate ?? 25)));
   const licensing = hasLicensing(category, role.name), term = form.usageTerm === null ? null : form.usageTerm || "1 year"; // null: clicked off on the Rights step
   const noun = unitNoun(model), percent = modelKind(model) === "percent" && !!form.deal;
-  // how the work may be used, for the summary: only what was picked (a choice clicked off on its step is left out, not shown as a default)
-  const use = usageWords({ usage: form.usage, usageTerm: licensing && term, exclusive: licensing && form.exclusive }).join(" · ");
+  // how the work may be used, for the summary, the ledger and the copied quote: only what this craft's Rights step asks (nothing for a cake), and only what
+  // was picked (a choice clicked off on its step is left out, not shown as a default)
+  const rights = rightsFor(category, role.name, { ...form, usageTerm: term });
+  const use = usageWords(rights).join(" · ");
   const tier = TIERS.find((t) => t.key === selectedTier);
 
   // Copy quote: the button says Copied for a moment; where the browser will not copy, the text appears, selected, to copy by hand
@@ -35,7 +37,7 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
   useEffect(() => { setCopied(false); setManual(null); }, [selectedTier, price]);
   useEffect(() => { if (manual) { boxRef.current?.focus({ preventScroll: true }); boxRef.current?.select(); } }, [manual]);
   const copy = () => {
-    const text = quoteText({ role, model, form, price, tier: selectedTier, licensing, term, materialsCost });
+    const text = quoteText({ role, model, form, price, tier: selectedTier, rights, materialsCost });
     copyText(text).then(() => { setManual(null); setCopied(true); }, () => setManual(text));
   };
 
@@ -57,7 +59,7 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
 
   // The figures calcPrice worked with, step by step. The ledger further down lays them out, and it stays hidden if they ever disagree with the price shown.
   const cm = (clients || []).find((c) => c.id === selectedClientId)?.rateMultiplier || 1;
-  const fig = buildInvoiceFigures({ ...form, baseRate, materialsCost, usageTerm: licensing ? form.usageTerm : undefined, exclusive: licensing && !!form.exclusive }, cm);
+  const fig = buildInvoiceFigures({ ...form, ...rightsFor(category, role.name, form), baseRate, materialsCost }, cm); // the same answers App priced with
   const ledger = Math.abs(fig.totalDue - price.fair) <= 0.01;
   // The minimum is judged on what the job adds up to before the rounding, so a job that comes to exactly $50 is not called one.
   const jobTotal = fig.afterClient + fig.platformFeeAmount;
@@ -108,7 +110,7 @@ export default function PriceStation({ ctx, onRestart, goTo }) {
         </div>
       )}
       {guest && <p className="qw-small qw-in qw-guestnote">Saving needs a free account. No card needed.</p>}
-      {ledger && <Breakdown ctx={ctx} fig={fig} minimum={minimum} licensing={licensing} term={term} noun={noun} percent={percent} />}
+      {ledger && <Breakdown ctx={ctx} fig={fig} minimum={minimum} licensing={licensing} rights={rights} term={term} noun={noun} percent={percent} />}
       <ul className="qw-summary qw-in" aria-label="What this price is based on">
         <li className="qw-tone-lilac">{role.name}</li>
         {form.size && sizesOf(model) && <li className="qw-tone-blue">{form.size}</li>}
@@ -136,7 +138,7 @@ const first = (t) => String(t || "").split(". ")[0].replace(/\.$/, "") + ".";
 
 /** "How we got this price": every step from your rate to the fair price, with what it means, then how Budget and Premium come from the fair one.
  *  fig is the price's own figures (PriceStation only shows this when they match the price, so it never explains a different number from the one shown). */
-function Breakdown({ ctx, fig, minimum, licensing, term, noun, percent }) {
+function Breakdown({ ctx, fig, minimum, licensing, rights, term, noun, percent }) {
   const { baseRate, form, model, price } = ctx;
   const savedClient = (ctx.clients || []).find((c) => c.id === ctx.selectedClientId);
   const [open, setOpen] = useState(true);
@@ -152,7 +154,7 @@ function Breakdown({ ctx, fig, minimum, licensing, term, noun, percent }) {
   const times = (name, mult, why) => { if (mult === 1) return; t *= mult; rows.push({ name, mult, why: first(why), total: t }); };
   times(`Size · ${form.size}`, sm, "A different size scales the rate (print cost follows the paper).");
   times(`Complexity · ${form.complexity}`, fig.cM, COMPLEXITY[form.complexity]);
-  times(`Usage · ${usageLabel(form.usage)}`, usageRightsMods[form.usage] || 1, USAGE[form.usage]);
+  times(`Usage · ${usageLabel(rights.usage)}`, usageRightsMods[rights.usage] || 1, USAGE[rights.usage]); // no row for a craft with no usage question
   if (licensing) {
     times(`Licence term · ${term}`, usageTermMods[term] || 1, TERM[term]);
     if (form.exclusive) times("Competitors kept out", EXCLUSIVITY_MOD, EXCLUSIVITY["Kept out"]);

@@ -401,7 +401,7 @@ textarea.qw-field { min-height: 96px; resize: vertical; }
   .qw-hint, .qw-small, .qw-desc { max-width: calc(100% - 46px); } /* lines end before the pieces that sit at the screen's edge */
   .qw-bar { left: 14px; right: 14px; gap: 6px; justify-content: space-between; }
   .qw-rail { flex: 1; justify-content: center; min-width: 0; gap: 0; }
-  .qw-rail li { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; } /* seven stops share whatever room Back and Next leave */
+  .qw-rail li { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; } /* the stops (seven, or six for a craft with no Rights step) share whatever room Back and Next leave */
   .qw-stop { width: 100%; min-width: 0; padding: 0; justify-content: center; }
   .qw-opt { display: none; } /* "Get my price" is just "Price" where there is no room */
   .qw-opt-phone { display: inline; }

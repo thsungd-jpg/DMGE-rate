@@ -4,6 +4,7 @@ import { Go } from "../world/controls";
 import { warmAudio } from "../utils/sfx";
 import { IconArrowLeft, IconArrowRight, IconBook, IconCheck, IconVolume, IconVolumeOff } from "../icons";
 import { reduced } from "./quote/common";
+import { asksUsage } from "../utils/pricing";
 import CraftStation from "./quote/CraftStation";
 import JobStation from "./quote/JobStation";
 import RateStation from "./quote/RateStation";
@@ -30,12 +31,25 @@ const indexOfStation = (id) => STATIONS.findIndex((s) => s.id === id);
 
 export default function QuoteJourney({ ctx }) {
   const {
-    baseRate, form, guest, handleAddCustomMaterial, handleCalc, handleReset, handleSave, handleToggleMute, handleUndoReset, matPriceOverrides, matQtys, materialSummary,
+    baseRate, category, form, guest, handleAddCustomMaterial, handleCalc, handleReset, handleSave, handleToggleMute, handleUndoReset, matPriceOverrides, matQtys, materialSummary,
     materialsCost, mats, customMaterials, model, muted, price, resetKey, resumed, role, saved, set, setForm, setResumed, setScene, setMatPriceOverrides, setMatQtys,
-    setPrice, setTab, step: at, setStep: setAt,
+    setPrice, setTab, step, setStep: setAt,
   } = ctx;
 
-  // at: the station on screen. App keeps it, so it stays where it was while another page is open, and Back, Forward and a reload come back to it.
+  // A craft whose price doesn't depend on how the work is used (a cake, a tattoo, a day of crew work: src/data/rightsByCraft.js) has no Rights step. The
+  // stations keep their places (App, the scene and Price as the last step count on them); the journey steps over Rights, and the rail and the step count
+  // leave it out, so those crafts have six steps.
+  const skipped = (i) => STATIONS[i]?.id === "rights" && !asksUsage(category, role?.name);
+  const steps = STATIONS.filter((_, i) => !skipped(i));
+  const stepOf = (i) => steps.indexOf(STATIONS[i]) + 1; // its number on the rail
+  const beside = (i, dir) => { let j = i + dir; while (j > 0 && j < LAST && skipped(j)) j += dir; return j; }; // the next station that is shown
+
+  // at: the station on screen. App keeps the step, so it stays where it was while another page is open, and Back, Forward and a reload come back to it.
+  // A step that lands on Rights for a craft without one (Back or Forward after the craft changed, a quote kept from before 2026-12-29) shows Extras at
+  // once, and App's step follows in a passive effect: App's history effect has by then taken in the move that landed here, so the entry is replaced, and
+  // Back still leaves it. (Done from a layout effect, the replace ran first, the arrival was taken as a new move, and every Back came back to Extras.)
+  const at = skipped(step) ? beside(step, 1) : step;
+  useEffect(() => { if (at !== step) setAt(at, { replace: true }); }, [at, step]); // eslint-disable-line react-hooks/exhaustive-deps
   const stationRef = useRef(null), titleRef = useRef(null), shown = useRef(at); // shown: the station the page last moved to
 
   // Start over (end of the Price step) clears the quote and opens the first step, which offers Undo: the cleared quote comes back, price and all. The offer
@@ -117,7 +131,7 @@ export default function QuoteJourney({ ctx }) {
           <button type="button" className="qw-paperbtn" aria-label="Tutorial" onClick={() => setTab("tutorial")}><IconBook size={17} /><span>Tutorial</span></button>
         </div>
 
-        <p className="sr-only" role="status" aria-live="polite">{`${undo && at === 0 ? "You started a new quote; Undo is just after the title. " : resumed ? "Picked up where you left off; Start fresh is just after the title. " : ""}Step ${at + 1} of ${STATIONS.length}: ${st.name}`}</p>
+        <p className="sr-only" role="status" aria-live="polite">{`${undo && at === 0 ? "You started a new quote; Undo is just after the title. " : resumed ? "Picked up where you left off; Start fresh is just after the title. " : ""}Step ${stepOf(at)} of ${steps.length}: ${st.name}`}</p>
 
         <div className="qw-col" ref={stationRef} key={at}>
           <h1 className="qw-title" tabIndex={-1} ref={titleRef}>{st.title}</h1>
@@ -161,20 +175,20 @@ export default function QuoteJourney({ ctx }) {
         </div>
         <div className="qw-scrim" aria-hidden="true" />
         <nav className="qw-bar" aria-label="Quote steps">
-          <button type="button" className="qw-back" aria-label="Back" disabled={at === 0} onClick={() => go(at - 1)}><IconArrowLeft size={18} /><span>Back</span></button>
+          <button type="button" className="qw-back" aria-label="Back" disabled={at === 0} onClick={() => go(beside(at, -1))}><IconArrowLeft size={18} /><span>Back</span></button>
           <ol className="qw-rail">
-            {STATIONS.map((s, i) => (
+            {STATIONS.map((s, i) => !skipped(i) && (
               <li key={s.id}>
                 <button
                   type="button" className={"qw-stop" + (i < at ? " is-done" : "")} aria-current={i === at ? "step" : undefined}
-                  aria-label={`Step ${i + 1} of ${STATIONS.length}: ${s.name}`} onClick={() => go(i)}
+                  aria-label={`Step ${stepOf(i)} of ${steps.length}: ${s.name}`} onClick={() => go(i)}
                 >
                   <i className="qw-dot" /><span className="qw-stop-name">{s.name}</span>
                 </button>
               </li>
             ))}
           </ol>
-          {at < LAST && <Go id="qw-forward" icon={<IconArrowRight size={19} />} onClick={() => go(at + 1)}>{forward}</Go>}
+          {at < LAST && <Go id="qw-forward" icon={<IconArrowRight size={19} />} onClick={() => go(beside(at, 1))}>{forward}</Go>}
           {/* the last step's way forward is Save, in the same place Next was, so it never sits below the fold (a guest's opens the free-account dialog) */}
           {at === LAST && price && baseRate > 0 && (
             // once saved, the same press opens Jobs: pressing "Saved" again used to file the quote a second time, with the next invoice number

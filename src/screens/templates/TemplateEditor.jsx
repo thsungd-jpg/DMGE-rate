@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Card, Field } from "../../components/kit";
 import { PBtn, PInput, PSelect } from "../../components/ui";
-import { clientMods, complexityMods, usageLabel, usageRightsMods } from "../../utils/pricing";
+import { asksUsage, clientMods, complexityMods, usageLabel, usageRightsMods } from "../../utils/pricing";
 import { selectOptions } from "./format";
 
 const COMPLEXITY = Object.keys(complexityMods);
@@ -26,6 +26,7 @@ export default function TemplateEditor({ template, onSave, onCancel }) {
   const [units, setUnits] = useState(f.units ?? 1);
   const [complexity, setComplexity] = useState(f.complexity || "Standard");
   const [usage, setUsage] = useState(f.usage || "Personal");
+  const asks = asksUsage(template.category, template.role); // a craft with no usage question has no Usage pick; its stored answer is left as it was
   const [clientType, setClientType] = useState(f.clientType || "Individual");
   const [rush, setRush] = useState(!!f.rush);
   const [notes, setNotes] = useState(template.notes || "");
@@ -53,7 +54,7 @@ export default function TemplateEditor({ template, onSave, onCancel }) {
         name: name.trim(),
         baseRate: Number(baseRate),
         notes: notes.trim(),
-        form: { ...f, units: Number(units), complexity, usage, clientType, rush },
+        form: { ...f, units: Number(units), complexity, ...(asks && { usage }), clientType, rush },
       });
     } finally {
       setSaving(false);
@@ -78,7 +79,7 @@ export default function TemplateEditor({ template, onSave, onCancel }) {
 
         <div className="tpl-form-grid">
           <Pick label="Complexity" value={complexity} onChange={setComplexity} keys={COMPLEXITY} />
-          <Pick label="Usage rights" value={usage} onChange={setUsage} keys={USAGE} labelOf={usageLabel} />
+          {asks && <Pick label="Usage rights" value={usage} onChange={setUsage} keys={USAGE} labelOf={usageLabel} />}
           <Pick label="Client type" value={clientType} onChange={setClientType} keys={CLIENT_TYPES} />
         </div>
 

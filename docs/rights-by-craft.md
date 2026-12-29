@@ -1,4 +1,6 @@
-# Usage rights by craft: a proposal for review, nothing built
+# Usage rights by craft: calls 1 to 3 built
+
+**Status, 29 December 2026.** The owner chose calls 1 to 3 below, and they are built: each built-in craft's group is the one in the appendix (`src/data/rightsByCraft.js`, read by `rightsGroup`, `asksUsage` and `rightsFor` in `src/utils/pricing.js`), a craft with no usage question skips the Rights step and has six steps, and a usage answer left on the form (a client's default, an earlier craft's, a reopened quote's) no longer prices those crafts. Saved jobs, their invoices and PDFs keep the prices they were saved with. Templates keep their stored answer but don't show it for those crafts. **Not chosen:** call 4 (a way of charging that already prices the use still gets its craft's questions) and call 5 (Kept out still adds ×1.5 under Sole use). The text below is the proposal as it was reviewed.
 
 Branch `claude/musing-cerf-9698dc`. Nothing here changes a price: this is for the owner to decide. Prices below are fair prices from the app's own engine (`calcPrice`) at each craft's starter rate, Standard complexity, an Individual client, one revision, no rush, no supplies or travel.
 

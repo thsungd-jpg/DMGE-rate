@@ -1,3 +1,5 @@
+import { RIGHTS_BY_FIELD } from "../data/rightsByCraft.js";
+
 export const complexityMods = { Simple: 0.8, Standard: 1.0, Complex: 1.4, Masterpiece: 2.0 };
 export const usageRightsMods = { Personal: 1.0, Commercial: 1.6, "Merch/Print": 1.9, Exclusive: 2.5 };
 // Licence term and exclusivity refine the usage-rights scope. "1 year" and non-exclusive equal 1, so jobs saved before
@@ -16,11 +18,25 @@ export function usageWords({ usage, usageTerm, exclusive }) {
   return [usage && usageLabel(usage), usageTerm, exclusive && KEPT_OUT].filter(Boolean);
 }
 
-// Crafts that sell usage licences (photo, video, film, illustration). Other crafts keep the single scope multiplier.
+// Which questions a craft's Rights step asks: "licence" (how the work is used, for how long, and whether competitors are kept out), "usage" (how it is
+// used) or "none" (nothing: the step is skipped). Built-in crafts are listed in src/data/rightsByCraft.js (docs/rights-by-craft.md). Before 2026-12-29
+// every craft was asked about use and a word match picked the licence crafts; a craft someone adds themself, which the list cannot know, still goes by it.
+const RIGHTS = new Map(Object.entries(RIGHTS_BY_FIELD).flatMap(([field, groups]) => Object.entries(groups).flatMap(([group, names]) => names.map((name) => [`${field}::${name}`, group]))));
 const LICENSING_CATEGORIES = ["Film And Tv", "Visual And Graphic Arts"];
 const LICENSING_ROLE = /photo|video|film|cinemat|illustrat|director|editor|animat/i;
-export function hasLicensing(category, roleName) {
-  return LICENSING_CATEGORIES.includes(category) || LICENSING_ROLE.test(roleName || "");
+export function rightsGroup(category, roleName) {
+  return RIGHTS.get(`${category}::${roleName}`) || (LICENSING_CATEGORIES.includes(category) || LICENSING_ROLE.test(roleName || "") ? "licence" : "usage");
+}
+export const hasLicensing = (category, roleName) => rightsGroup(category, roleName) === "licence";
+export const asksUsage = (category, roleName) => rightsGroup(category, roleName) !== "none";
+/**
+ * The usage answers a quote carries for its craft: none for a craft the Rights step asks nothing of, the scope alone for a usage craft, all three for a
+ * licence craft. The price, the saved job, the ledger and the copied quote all take them from here, so an answer still on the form (a client's default, an
+ * earlier craft's, an old saved quote's) never prices a craft that does not ask it. A cake quoted "Commercial" before this rule re-prices as a cake.
+ */
+export function rightsFor(category, roleName, { usage, usageTerm, exclusive } = {}) {
+  const group = rightsGroup(category, roleName);
+  return { usage: group === "none" ? undefined : usage, usageTerm: group === "licence" ? usageTerm : undefined, exclusive: group === "licence" && !!exclusive };
 }
 
 /** Combined usage multiplier: scope x term x exclusivity. */
